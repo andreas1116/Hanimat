@@ -363,6 +363,8 @@ function loadDashboardData() {
       if (el) el.textContent = data.ip || '-';
       el = document.getElementById('dyn-ip-net');
       if (el) el.textContent = data.ip || '-';
+      el = document.getElementById('dyn-host-net');
+      if (el) el.textContent = data.hostname ? 'http://' + data.hostname : '-';
 
       var heapKb = data.heapKb || 0;
       el = document.getElementById('dyn-heap');

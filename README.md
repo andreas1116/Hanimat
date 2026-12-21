@@ -148,8 +148,8 @@ code .
 
 1. Mit dem WLAN-Hotspot **`HANIMAT-Setup`** verbinden
 2. Im Browser `192.168.4.1` aufrufen → WLAN-Zugangsdaten eingeben
-3. ESP32 verbindet sich und zeigt die IP-Adresse am Display an
-4. Web-Interface unter der angezeigten IP öffnen und einloggen (Standard-Passwort: `admin`)
+3. ESP32 verbindet sich und zeigt `hanimat.local` sowie (kleiner) die IP-Adresse am Display an
+4. Im Browser **http://hanimat.local** öffnen und einloggen (Standard-Passwort: `admin`). Falls das nicht klappt (z. B. bei älteren Android-Handys): die am Display angezeigte IP-Adresse verwenden.
 5. Passwort sofort ändern, Fachanzahl, Preise und weitere Einstellungen konfigurieren
 
 ---

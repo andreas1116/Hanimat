@@ -117,7 +117,7 @@ static lv_obj_t *e_hdr, *e_card, *e_l1, *e_l2;
 static lv_obj_t *ota_l1, *ota_l2, *ota_l3, *ota_bar, *ota_pct;
 static lv_obj_t *ws_warn, *ws_ssid, *ws_pw, *ws_ip;
 static lv_obj_t *of_mode, *of_ap, *of_ip;
-static lv_obj_t *wi_conn, *wi_ip, *wi_ver, *wi_by;
+static lv_obj_t *wi_conn, *wi_host, *wi_ip, *wi_ver, *wi_by;
 static lv_obj_t *rs_title, *rs_l1, *rs_l2, *rs_l3;
 
 // ─── INTERNE HILFSFUNKTIONEN ─────────────────────────────────────────
@@ -372,10 +372,11 @@ static void _initWifiInfoScr() {
     scr_wifi_info = _mkScr(C_BG);
     _clbl(scr_wifi_info, "INFO", FL, C_ACCENT, 8);
     _hline(scr_wifi_info, C_DIVIDER, 10, 48, 300);
-    wi_conn = _clbl(scr_wifi_info, "WLAN verbunden", FM, C_SUCCESS, 68);
-    wi_ip   = _clbl(scr_wifi_info, "", FM, C_TEXT,    96);
-    wi_ver  = _clbl(scr_wifi_info, "", FM, C_INFO,    124);
-    wi_by   = _clbl(scr_wifi_info, "By Hanimat | Thomas Schoepf", FS, C_DIVIDER, 158);
+    wi_conn = _clbl(scr_wifi_info, "WLAN verbunden", FM, C_SUCCESS, 60);
+    wi_host = _clbl(scr_wifi_info, "", FL, C_TEXT,    86);  // Hauptadresse: hanimat.local
+    wi_ip   = _clbl(scr_wifi_info, "", FS, C_INFO,    120); // IP klein darunter (Fallback)
+    wi_ver  = _clbl(scr_wifi_info, "", FM, C_INFO,    142);
+    wi_by   = _clbl(scr_wifi_info, "By Hanimat | Thomas Schoepf", FS, C_DIVIDER, 172);
 }
 
 static void _initResetScr() {
@@ -473,7 +474,8 @@ static void _recolorAll() {
     // ── scr_wifi_info ──
     sbc(scr_wifi_info, C_BG);
     stc(wi_conn, C_SUCCESS);
-    stc(wi_ip,   C_TEXT);
+    stc(wi_host, C_TEXT);
+    stc(wi_ip,   C_INFO);
     stc(wi_ver,  C_INFO);
     stc(wi_by,   C_DIVIDER);
 
@@ -537,9 +539,13 @@ void displayOfflineModeScreen(const String &ip) {
 }
 
 // ─── ÖFFENTLICH: WLAN-VERBUNDEN-INFO-SCREEN ───────────────────────────
+// Zeigt hanimat.local als Hauptadresse, die IP kleiner darunter (Fallback fuer
+// aeltere Android-Geraete, die .local-Adressen nicht aufloesen).
 void displayWifiConnectedScreen(const String &ip, const String &version) {
     char buf[64];
-    snprintf(buf, sizeof(buf), "IP: %s", ip.c_str());
+    snprintf(buf, sizeof(buf), "%s.local", HANIMAT_HOSTNAME);
+    lv_label_set_text(wi_host, buf);
+    snprintf(buf, sizeof(buf), "oder IP: %s", ip.c_str());
     lv_label_set_text(wi_ip, buf);
     snprintf(buf, sizeof(buf), "Firmware %s", version.c_str());
     lv_label_set_text(wi_ver, buf);

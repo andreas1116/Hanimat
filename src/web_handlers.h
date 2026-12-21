@@ -547,6 +547,7 @@ void handleApiStatus() {
   json += "\"version\":\""   + String(FIRMWARE_VERSION) + "\",";
   json += "\"fsVersion\":\"" + installedFsVersion       + "\",";
   json += "\"ip\":\"" + WiFi.localIP().toString() + "\",";
+  json += "\"hostname\":\"" + String(HANIMAT_HOSTNAME) + ".local\",";
   json += "\"heapKb\":" + String(ESP.getFreeHeap() / 1024) + ",";
   json += "\"minHeapKb\":" + String(ESP.getMinFreeHeap() / 1024) + ",";
   json += "\"uptime\":\"" + String(uptime) + "\",";

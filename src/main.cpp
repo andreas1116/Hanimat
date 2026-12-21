@@ -21,6 +21,7 @@
 #include <WiFi.h>
 #include <WiFiClientSecure.h> // Für sichere HTTPS-Verbindungen zu Telegram
 #include <WebServer.h>
+#include <ESPmDNS.h>      // mDNS: Web-Interface unter http://hanimat.local
 #include <Preferences.h>
 #include <WiFiManager.h>
 #include <Update.h>
@@ -159,6 +160,14 @@ const char* FIRMWARE_VERSION = "V1.5.3";
 const char* FS_VERSION       = "V1.5.3-fs1";
 
 // =================================================================
+//                      NETZWERK-NAME (mDNS / Hostname)
+// =================================================================
+// Einzige Stelle fuer den Geraetenamen: WLAN-Hostname im Router und
+// mDNS-Adresse -> Web-Interface unter http://hanimat.local
+const char* HANIMAT_HOSTNAME = "hanimat";
+const uint16_t WEB_SERVER_PORT = 80;
+
+// =================================================================
 //                      KONFIGURATIONS-KONSTANTEN
 // =================================================================
 
@@ -266,7 +275,7 @@ unsigned long lastRelayChangeTime = 0;
 unsigned long lastUserInteractionTime = 0;
 
 // --- Webserver & Speicher ---
-WebServer server(80);
+WebServer server(WEB_SERVER_PORT);
 Preferences preferences;
 
 // --- Relais-Steuerung ---
@@ -871,6 +880,34 @@ void checkAndLogResetReason() {
 //  Reihenfolge beachten: jedes Modul nutzt die Globals und Funktionen
 //  die zuvor in dieser Datei definiert wurden.
 // =================================================================
+// =================================================================
+//  mDNS (http://hanimat.local)
+// =================================================================
+bool mdnsRunning = false;
+volatile bool mdnsRestartPending = false; // wird vom WLAN-Event gesetzt, im loop() abgearbeitet
+
+/** @brief Startet (bzw. startet neu) mDNS und meldet den HTTP-Dienst an. */
+void startMDNS() {
+  if (mdnsRunning) {
+    MDNS.end();
+    mdnsRunning = false;
+  }
+  if (!MDNS.begin(HANIMAT_HOSTNAME)) {
+    logf("NETZ: FEHLER - mDNS konnte nicht gestartet werden (%s.local)", HANIMAT_HOSTNAME);
+    return;
+  }
+  if (!MDNS.addService("http", "tcp", WEB_SERVER_PORT)) {
+    logMessage("NETZ: FEHLER - mDNS-Dienst http konnte nicht angemeldet werden");
+  }
+  mdnsRunning = true;
+  logf("NETZ: mDNS aktiv -> http://%s.local", HANIMAT_HOSTNAME);
+}
+
+/** @brief WLAN-Event: nach jedem (Re-)Connect mit neuer IP mDNS neu starten. */
+void onWiFiGotIP(WiFiEvent_t event, WiFiEventInfo_t info) {
+  mdnsRestartPending = true; // nicht im Event-Task starten, sondern im loop()
+}
+
 #include "audio.h"
 #include "telegram.h"
 #include "display.h"
@@ -1134,6 +1171,20 @@ void setup() {
   wm.setConfigPortalTimeout(180);
   wm.setAPCallback(configModeCallback);
 
+  // Hostname VOR jedem WiFi.begin() / autoConnect() setzen
+  WiFi.setHostname(HANIMAT_HOSTNAME);
+  wm.setHostname(HANIMAT_HOSTNAME);
+
+  // Hinweis auf der Setup-Seite (192.168.4.1), unter welcher Adresse HANIMAT danach erreichbar ist
+  static char mdnsHintHtml[400];
+  snprintf(mdnsHintHtml, sizeof(mdnsHintHtml),
+    "<p style='margin-top:12px'>Nach dem Speichern ist HANIMAT im WLAN unter "
+    "<b>http://%s.local</b> erreichbar (Login, Standard-Passwort: admin).<br>"
+    "Falls das nicht klappt (z.&nbsp;B. bei &auml;lteren Android-Handys): "
+    "die am Display angezeigte IP-Adresse verwenden.</p>", HANIMAT_HOSTNAME);
+  WiFiManagerParameter mdnsHint(mdnsHintHtml);
+  wm.addParameter(&mdnsHint);
+
   if (offlineMode) {
     logMessage("NETZ: Offline-Modus (Access-Point)");
     WiFi.softAP("HANIMAT-Offline", "Honig1234");
@@ -1179,6 +1230,10 @@ void setup() {
       logMessage("NETZ: Verbindung fehlgeschlagen / Portal offen.");
     } else {
       logf("NETZ: Verbunden. IP: %s", WiFi.localIP().toString().c_str());
+
+      // mDNS starten und bei spaeteren Reconnects automatisch neu starten
+      startMDNS();
+      WiFi.onEvent(onWiFiGotIP, ARDUINO_EVENT_WIFI_STA_GOT_IP);
       
       // NTP Zeit-Synchronisierung (Asynchron - blockiert nicht!)
       configTime(0, 0, "pool.ntp.org");
@@ -1220,6 +1275,13 @@ void loop() {
   // Webserver-Clients immer bedienen
   server.handleClient();
   lv_timer_handler();
+
+  // mDNS nach WLAN-Reconnect neu starten (Flag kommt aus onWiFiGotIP)
+  if (mdnsRestartPending) {
+    mdnsRestartPending = false;
+    logMessage("NETZ: WLAN wieder verbunden - starte mDNS neu.");
+    startMDNS();
+  }
 
   // --- Ausstehende Crash-Telegram-Meldung (aus Setup verschoben, blockiert nicht mehr den Start) ---
   if (pendingCrashTelegram) {

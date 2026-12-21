@@ -2,9 +2,9 @@
   "versions": [
     {
       "version": "V1.5.3",
-      "commit": "21d45da97c2315c382a02f6d3e08d287f51c0404",
+      "commit": "503b6649dd1138441e8287831cf41ba7916c259a",
       "built": "2026-12-21",
-      "size": 1553296
+      "size": 1553264
     }
   ],
   "latest": "V1.5.3"

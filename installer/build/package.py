@@ -64,12 +64,15 @@ data["versions"] = [v for v in data["versions"] if v["version"] != version]
 data["versions"].append({
     "version": version,
     "commit": commit,
-    "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d"),
+    "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
     "size": (out / "firmware.bin").stat().st_size,
 })
+import re
 def key(v):
-    return [int(x) if x.isdigit() else 0 for x in v["version"].lstrip("Vv").split(".")]
+    # V1.5.3-mdns -> (1, 5, 3), danach Build-Datum: neuere Builds zuerst
+    nums = [int(x) for x in re.findall(r"\d+", v["version"].split("-")[0])]
+    return (nums, v.get("built", ""))
 data["versions"].sort(key=key, reverse=True)
-data["latest"] = data["versions"][0]["version"]
+data["latest"] = version  # zuletzt gebaute Version ist die aktuelle
 vfile.write_text(json.dumps(data, indent=2))
 print(f"OK {version}: app@{hex(app_offset)} littlefs@{hex(fs_offset)} -> {out}")

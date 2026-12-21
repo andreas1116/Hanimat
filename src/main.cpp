@@ -156,8 +156,8 @@ void logEventf(const char* fmt, ...) {
 // =================================================================
 //                      FIRMWARE-VERSION
 // =================================================================
-const char* FIRMWARE_VERSION = "V1.5.3";
-const char* FS_VERSION       = "V1.5.3-fs1";
+const char* FIRMWARE_VERSION = "V1.5.3-mdns"; // Fork andreas1116: V1.5.3 + mDNS (hanimat.local)
+const char* FS_VERSION       = "V1.5.3-mdns-fs1";
 
 // =================================================================
 //                      NETZWERK-NAME (mDNS / Hostname)

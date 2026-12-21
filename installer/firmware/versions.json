@@ -1,1 +1,11 @@
-{"versions": [], "latest": null}
+{
+  "versions": [
+    {
+      "version": "V1.5.3-mdns",
+      "commit": "daaaed2999eb3ce236e6ed4105114274cfe3cd08",
+      "built": "2026-12-21 08:48:43",
+      "size": 1581696
+    }
+  ],
+  "latest": "V1.5.3-mdns"
+}

@@ -1,0 +1,113 @@
+name: Web-Installer bauen & veröffentlichen
+
+# Baut die Firmware aus DIESEM Repo (Branch main) und veröffentlicht
+# installer/ + die Binärdateien über GitHub Pages.
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Quelle: Repo (besitzer/repo) – leer = dieses Repo"
+        required: false
+        default: ""
+      ref:
+        description: "Branch/Tag/Commit der Quelle (leer = Standard-Branch)"
+        required: false
+        default: ""
+  push:
+    branches: [main]
+    paths-ignore: ["installer/firmware/**"]
+  schedule:
+    - cron: "17 4 * * *"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Quellcode holen
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.inputs.source || github.repository }}
+          ref: ${{ github.event.inputs.ref }}
+          path: src-build
+
+      - name: Version ermitteln
+        id: ver
+        run: |
+          VER=$(grep -oP 'FIRMWARE_VERSION\s*=\s*"\K[^"]+' src-build/src/main.cpp)
+          COMMIT=$(git -C src-build rev-parse HEAD)
+          echo "version=$VER"   >> "$GITHUB_OUTPUT"
+          echo "commit=$COMMIT" >> "$GITHUB_OUTPUT"
+          # nur bauen, wenn sich der Quellcode-Stand dieser Version geändert hat
+          if [ -f installer/firmware/versions.json ] && \
+             jq -e --arg v "$VER" --arg c "$COMMIT" '.versions[] | select(.version==$v and .commit==$c)' installer/firmware/versions.json >/dev/null; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"; echo "$VER ($COMMIT) ist schon gebaut."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-python@v5
+        if: steps.ver.outputs.skip == 'false'
+        with:
+          python-version: "3.12"
+
+      - uses: actions/cache@v4
+        if: steps.ver.outputs.skip == 'false'
+        with:
+          path: ~/.platformio
+          key: pio-${{ hashFiles('src-build/platformio.ini') }}
+
+      - name: Firmware + LittleFS bauen
+        if: steps.ver.outputs.skip == 'false'
+        working-directory: src-build
+        run: |
+          pip install -q platformio
+          # include/lv_conf.h ist im Original per .gitignore ausgeschlossen -> Ersatz nutzen, falls nicht vorhanden
+          if [ ! -f include/lv_conf.h ]; then mkdir -p include; cp ../installer/build/lv_conf.h include/; fi
+          # Code nutzt Arduino-Core 2.x (ledcSetup …) -> unversionierte Plattform auf 6.x pinnen
+          sed -i 's/^platform = espressif32\s*$/platform = espressif32@^6/' platformio.ini
+          pio run -e esp32dev
+          pio run -e esp32dev -t buildfs
+
+      - name: Binärdateien & Manifeste ablegen
+        if: steps.ver.outputs.skip == 'false'
+        run: |
+          python installer/build/package.py src-build installer "${{ steps.ver.outputs.version }}" "${{ steps.ver.outputs.commit }}"
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f installer/firmware
+          git commit -m "Installer: Firmware ${{ steps.ver.outputs.version }} gebaut (${{ steps.ver.outputs.commit }})" || true
+          git push origin HEAD:main
+
+      - name: Seite zusammenstellen
+        run: |
+          mkdir -p _site
+          cp installer/index.html _site/
+          cp -r installer/firmware _site/
+          touch _site/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

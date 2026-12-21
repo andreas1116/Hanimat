@@ -1,0 +1,11 @@
+{
+  "versions": [
+    {
+      "version": "V1.5.3",
+      "commit": "21d45da97c2315c382a02f6d3e08d287f51c0404",
+      "built": "2026-12-21",
+      "size": 1553296
+    }
+  ],
+  "latest": "V1.5.3"
+}

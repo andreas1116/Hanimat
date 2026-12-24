@@ -31,4 +31,9 @@ Zenutrix/Hanimat – geprüft und ggf. als Pull Request eingereicht werden.
   machen → erneut prüfen. Danach Log nach „Guthaben-Reset aktiviert“ durchsuchen.
 - **Fix-Idee:** Rückgabewert von `put…()` prüfen und Fehler loggen/im Web-UI anzeigen;
   freien NVS-Platz (`nvs_get_stats`) im Web-UI anzeigen.
-- **Status:** offen.
+- **Ergebnis Test 24.12.:** Nach Seite-Neuladen alles da, nach Stromlos-Machen Häkchen weg **und**
+  SumUp-Merchant-ID wieder mit dem alten Leerzeichen (`merchants/ MXXXXXXX/…`, danach 401).
+  → Neue Werte landen nur im RAM, NVS-Schreiben schlägt still fehl → **Verdacht B (NVS voll) bestätigt.**
+  Firmware: original V1.5.3, 24 Fächer.
+- **Workaround:** Einstellungen notieren → Werksreset (Reset-Knopf, `2`, `#`) → neu einrichten → erneut testen.
+- **Status:** Ursache gefunden, Workaround offen; bei erneutem Auftreten Issue an Zenutrix melden.

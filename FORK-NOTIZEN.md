@@ -53,3 +53,19 @@ Zenutrix/Hanimat – geprüft und ggf. als Pull Request eingereicht werden.
   SumUp-Cloud verbunden zu sein.
 - **Fix-Idee:** bei 422 („device offline/busy“) automatisch nach 5–10 s **einmal erneut** versuchen,
   Display-Text „Terminal nicht bereit – bitte erneut versuchen“ statt „API nicht erreichbar“.
+
+## 4. Kundenfreundliche Display-Texte (Idee)
+
+Grundsatz: Der Kunde am Automaten soll verstehen, **was er tun kann** – keine Technikbegriffe
+(API, Relais, Board …). Technische Details gehören ins Log.
+
+| Aktuell (Display) | Vorschlag |
+|---|---|
+| `SUMUP FEHLER` / `API nicht erreichbar` | `KARTENZAHLUNG` / `gerade nicht moeglich` – bei 422 vorher automatisch 1× erneut versuchen |
+| `SUMUP` / `Deaktiviert` | `KARTENZAHLUNG` / `nicht verfuegbar` |
+| `RELAIS FEHLER` / `Board offline` | `STOERUNG` / `Bitte Betreiber informieren` |
+| `RELAIS FEHLER` / `Kauf abgebrochen` | `STOERUNG` / `Kauf abgebrochen` |
+| `MIN. KARTE` / `ab 1.00 EUR` | `KARTE ERST` / `ab 1.00 EUR` |
+
+Stellen: `displayErrorMessage(...)` in `src/*.h` / `src/main.cpp`.
+Hinweis: Display-Schrift (Montserrat) hat keine Umlaute → `ae/oe/ue` verwenden.

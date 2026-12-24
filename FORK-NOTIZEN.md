@@ -65,3 +65,21 @@ Setup: original V1.5.3, 24 Fächer, SumUp Solo (Cloud API, dauerhaft am USB-Netz
   Neuladen der ganzen Seite entfällt. Bestehendes `data-confirm` einbeziehen.
 - **Ausnahmen (normal absenden):** Login/Logout, Datei-Upload (`/ota-upload`), alles mit Neustart
   (`/setwifi`, `/setstaticip`, Neustart, Werksreset).
+
+## 7. Guthaben-Obergrenze: Überzahlung wird einbehalten
+
+- **Symptom:** Guthaben 90 €, Obergrenze 100 €, 20-€-Schein eingeworfen → Schein eingezogen,
+  Guthaben auf 100 € gedeckelt („SICHERHEIT: … wurde gedeckelt!“). 10 € gehen dem Kunden verloren.
+- **Ursache:** `enforceCreditCap()` (`src/main.cpp`) kürzt nur nachträglich. Der Scheinprüfer wird nicht
+  gesperrt, wenn der nächste Schein die Grenze überschreiten würde (`BILL_INHIBIT_PIN` nur bei Pulsfolge/
+  Kauf/Deaktivierung).
+- **Idee:** Scheinprüfer sperren, sobald `creditCents + größter angenommener Schein > maxCreditCents`
+  (Scheinwert aus `billValues` ermitteln); Hinweis am Display „Max. Guthaben erreicht“.
+  Analog für Münzen, falls der Münzprüfer eine Sperrleitung hat.
+- **Abhilfe:** Obergrenze großzügig wählen (deutlich über üblichen Einkaufsbeträgen).
+
+## 8. Bestätigte Scheinprüfer-Einstellung (TB77, Euro)
+
+- DIP 1: SW1–3 = OFF/ON/OFF → **3 Impulse pro 5 €** (5/10/20 € = 3/6/12), SW9 OFF (keine 50 €).
+- Mapping: 3 = 5 €, 6 = 10 €, 12 = 20 €. Scheingruppen-Timeout 700 ms. Getestet 24.12.: alle Scheine korrekt.
+- Hinweis: `billValues[17]` → max. 16 Impulse; 50 € nur bei 1 Impuls pro 5 € möglich.

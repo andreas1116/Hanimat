@@ -1,0 +1,30 @@
+# Notizen zum Fork (offene Punkte)
+
+Gesammelte Fehler/Ideen, die später – nach dem nächsten Release von
+Zenutrix/Hanimat – geprüft und ggf. als Pull Request eingereicht werden.
+
+## 1. SumUp: Leerzeichen in Merchant-ID / API-Key führen zu Fehler 403
+
+- **Symptom:** Koppeln schlägt fehl, Solo zeigt „Code abgelaufen“, Log: `Pairing Error: 403`.
+- **Ursache:** Leerzeichen vor der Merchant-ID (beim Einfügen mitkopiert).
+- **Stelle:** `src/web_handlers.h`, Handler `/savesumup` – `server.arg(...)` wird ohne `trim()` gespeichert.
+  Gleiches gilt für den Pairing-Code (`/pairsumup`).
+- **Fix-Idee:** `apiKey`, `merchantId`, `readerId` und `code` mit `.trim()` bereinigen;
+  bei Fehlern den Antworttext von SumUp mitloggen (aktuell nur der HTTP-Code).
+- **Status:** gelöst durch korrekte Eingabe, Code noch nicht geändert.
+
+## 2. Guthaben-Häkchen sind nach Stromausfall weg
+
+- **Symptom:** „Automatischer Guthaben-Reset“ und „Inaktivitäts-Reset“ sind nach einem
+  Stromausfall wieder deaktiviert (Uhrzeit 03:00 / 10 min = Standardwerte).
+- **Code geprüft:** Speichern (`handleSaveTimingConfig` → `acrEnabled`, `idleCrEn`) und Laden
+  (`setup()`, `main.cpp`) sind konsistent – im Normalfall bleibt der Wert erhalten.
+- **Verdacht A:** Einstellungen nicht mit „Einstellungen Speichern“ (ganz unten auf der Seite) gespeichert.
+- **Verdacht B:** NVS-Speicher voll (nur 20 KB, `min_spiffs.csv`). Dann schlagen `put…()` still fehl,
+  der Wert gilt nur bis zum nächsten Neustart. Würde auch das „Entkoppeln“ von SumUp nach Stromausfall
+  erklären. Rückgabewerte von `preferences.put…()` werden nirgends geprüft.
+- **Test:** Häkchen setzen → Speichern → Seite neu laden (Häkchen da?) → ESP32 kurz stromlos
+  machen → erneut prüfen. Danach Log nach „Guthaben-Reset aktiviert“ durchsuchen.
+- **Fix-Idee:** Rückgabewert von `put…()` prüfen und Fehler loggen/im Web-UI anzeigen;
+  freien NVS-Platz (`nvs_get_stats`) im Web-UI anzeigen.
+- **Status:** offen.

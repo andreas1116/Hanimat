@@ -49,6 +49,8 @@ Setup: original V1.5.3, 24 Fächer, SumUp Solo (Cloud API, dauerhaft am USB-Netz
 - **Abhilfe:** `/logdata` bzw. `/eventlogdata` direkt aufrufen – unter derselben Adresse wie beim Login
   (Session-Cookie), sonst „Not authorized.“
 - **Idee:** nur scrollen, wenn schon unten; bei Markierung nicht ersetzen; Buttons „Pause“/„Kopieren“.
+- **Umlaute kaputt** beim direkten Aufruf (`Ã¼bernommen` statt `übernommen`): `/logdata` und
+  `/eventlogdata` senden `text/plain` ohne Zeichensatz → `text/plain; charset=utf-8` verwenden.
 
 ## 6. Web-UI: nach jeder Aktion weiße Seite, danach Sprung zum Seitenanfang
 

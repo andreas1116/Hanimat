@@ -81,5 +81,5 @@ Setup: original V1.5.3, 24 Fächer, SumUp Solo (Cloud API, dauerhaft am USB-Netz
 ## 8. Bestätigte Scheinprüfer-Einstellung (TB77, Euro)
 
 - DIP 1: SW1–3 = OFF/ON/OFF → **3 Impulse pro 5 €** (5/10/20 € = 3/6/12), SW9 OFF (keine 50 €).
-- Mapping: 3 = 5 €, 6 = 10 €, 12 = 20 €. Scheingruppen-Timeout 700 ms. Getestet 24.12.: alle Scheine korrekt.
+- Mapping: 3 = 5 €, 6 = 10 €, 12 = 20 €. Scheingruppen-Timeout **500 ms**. Getestet 24.12. (700 und 500 ms): alle Scheine korrekt.
 - Hinweis: `billValues[17]` → max. 16 Impulse; 50 € nur bei 1 Impuls pro 5 € möglich.

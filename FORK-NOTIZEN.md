@@ -67,6 +67,15 @@ Grundsatz: Der Kunde am Automaten soll verstehen, **was er tun kann** – keine 
 | `RELAIS FEHLER` / `Kauf abgebrochen` | `STOERUNG` / `Kauf abgebrochen` |
 | `MIN. KARTE` / `ab 1.00 EUR` | `KARTE ERST` / `ab 1.00 EUR` |
 
+**Zahlungsaufforderung zeigt „SYSTEM UPDATE“ (Foto 24.12.):**
+- Ursache: `src/payment.h` (~Z. 315) nutzt für die Kartenzahlung `displayOTAMessageTFT(...)`, also den
+  Update-Bildschirm. Dessen Überschrift ist fest „SYSTEM UPDATE“ (`src/display.h`, `_initOtaScr`).
+- Fix-Idee: Überschrift als Variable (z. B. `ota_title`) mit eigenem Parameter, oder eigener
+  Zahlungs-Bildschirm mit Titel „KARTENZAHLUNG“, groß „1.00 EUR“, darunter
+  „Bitte Karte an das Terminal halten“.
+- Zusätzlich: 3. Zeile („Bitte am Terminal folgen…“) ist klein und in Trennlinien-Farbe (`C_DIVIDER`)
+  → kaum lesbar; besser normale Textfarbe und mittlere Schrift.
+
 Stellen: `displayErrorMessage(...)` in `src/*.h` / `src/main.cpp`.
 Hinweis: Display-Schrift (Montserrat) hat keine Umlaute → `ae/oe/ue` verwenden.
 

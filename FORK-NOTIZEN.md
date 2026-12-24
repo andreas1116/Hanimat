@@ -36,4 +36,6 @@ Zenutrix/Hanimat – geprüft und ggf. als Pull Request eingereicht werden.
   → Neue Werte landen nur im RAM, NVS-Schreiben schlägt still fehl → **Verdacht B (NVS voll) bestätigt.**
   Firmware: original V1.5.3, 24 Fächer.
 - **Workaround:** Einstellungen notieren → Werksreset (Reset-Knopf, `2`, `#`) → neu einrichten → erneut testen.
-- **Status:** Ursache gefunden, Workaround offen; bei erneutem Auftreten Issue an Zenutrix melden.
+- **Werksreset durchgeführt (24.12.):** danach bleiben alle Einstellungen auch nach Stromausfall erhalten.
+- **Status:** behoben per Werksreset. Beobachten, ob der NVS mit der Zeit wieder vollläuft
+  (z. B. durch das nach jedem Kauf neu geschriebene Verkaufslog). Falls ja → Issue an Zenutrix.

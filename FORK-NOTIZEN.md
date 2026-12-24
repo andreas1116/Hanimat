@@ -23,6 +23,10 @@ Zenutrix/Hanimat – geprüft und ggf. als Pull Request eingereicht werden.
 - **Verdacht B:** NVS-Speicher voll (nur 20 KB, `min_spiffs.csv`). Dann schlagen `put…()` still fehl,
   der Wert gilt nur bis zum nächsten Neustart. Würde auch das „Entkoppeln“ von SumUp nach Stromausfall
   erklären. Rückgabewerte von `preferences.put…()` werden nirgends geprüft.
+- **Abschätzung bei 24 Fächern:** ca. 7 Schlüssel je Fach (≈170 Einträge) + ≈90 globale Einträge
+  + Verkaufslog-Blob `saleLogData` (50 × 32 B ≈ 52 Einträge, wird nach **jedem Kauf** komplett neu
+  geschrieben und braucht dafür kurzzeitig doppelt Platz) + WLAN-Daten. Grob 350–400 von ≈500 nutzbaren
+  Einträgen → knapp, Überlauf möglich, aber nicht sicher.
 - **Test:** Häkchen setzen → Speichern → Seite neu laden (Häkchen da?) → ESP32 kurz stromlos
   machen → erneut prüfen. Danach Log nach „Guthaben-Reset aktiviert“ durchsuchen.
 - **Fix-Idee:** Rückgabewert von `put…()` prüfen und Fehler loggen/im Web-UI anzeigen;

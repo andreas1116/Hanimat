@@ -79,5 +79,8 @@ Hinweis: Display-Schrift (Montserrat) hat keine Umlaute → `ae/oe/ue` verwenden
   - nur nach unten scrollen, wenn man vorher schon ganz unten war;
   - Text nicht ersetzen, wenn er sich nicht geändert hat oder gerade etwas markiert ist;
   - Button „Pause“ und „Kopieren“ (Clipboard) am Log.
-- **Workaround heute:** im selben Browser (eingeloggt) direkt `http://<IP>/logdata` bzw.
-  `/eventlogdata` öffnen – reiner Text ohne Auto-Aktualisierung.
+- **Workaround heute (getestet 24.12.):** im selben Browser und **unter derselben Adresse wie beim Login**
+  (Cookie gilt nur für diese) `/logdata` bzw. `/eventlogdata` anhängen, z. B.
+  `http://hanimat-esp32/logdata` – reiner Text ohne Auto-Aktualisierung. Andere Adresse → „Not authorized.“
+- **Hinweis:** `hanimat-esp32` ist ein im Router vergebener Name. Die mDNS-Fork-Firmware meldet sich
+  als `hanimat` → nach Umstieg ggf. Router-Name prüfen bzw. `http://hanimat.local` nutzen.

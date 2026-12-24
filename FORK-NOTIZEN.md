@@ -39,3 +39,12 @@ Zenutrix/Hanimat – geprüft und ggf. als Pull Request eingereicht werden.
 - **Werksreset durchgeführt (24.12.):** danach bleiben alle Einstellungen auch nach Stromausfall erhalten.
 - **Status:** behoben per Werksreset. Beobachten, ob der NVS mit der Zeit wieder vollläuft
   (z. B. durch das nach jedem Kauf neu geschriebene Verkaufslog). Falls ja → Issue an Zenutrix.
+
+## 3. SumUp-Fehlermeldungen im Log abgeschnitten
+
+- **Symptom (24.12.):** `Checkout Start Fehler: 422 Resp: {"errors":{"detail":"The device` – Rest fehlt.
+- **Ursache:** `MAX_LOG_LINE_LEN 100` (`src/main.cpp`) kürzt jede Logzeile, auch auf Serial.
+- **Fix-Idee:** bei SumUp-Fehlern nur `errors.detail` aus dem JSON loggen (kurz genug) bzw. im Display
+  anzeigen statt pauschal „API nicht erreichbar“.
+- **Hinweis:** `checkReader` (200 OK) prüft nur, ob der Reader gekoppelt ist – **nicht**, ob er online ist.
+  Online-Status wäre über `GET /v0.1/merchants/{mid}/readers/{rid}/status` abfragbar.

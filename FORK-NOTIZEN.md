@@ -69,3 +69,15 @@ Grundsatz: Der Kunde am Automaten soll verstehen, **was er tun kann** – keine 
 
 Stellen: `displayErrorMessage(...)` in `src/*.h` / `src/main.cpp`.
 Hinweis: Display-Schrift (Montserrat) hat keine Umlaute → `ae/oe/ue` verwenden.
+
+## 5. Live-Log springt alle 3 s nach unten – nicht lesbar/kopierbar
+
+- **Ursache:** `data/app.js`, `loadLogs()`: alle 3 s wird der komplette Text ersetzt
+  (`textContent = t`) und `scrollTop = scrollHeight` gesetzt. Das wirft die Scroll-Position und
+  jede Textmarkierung weg. Betrifft Live-Log und Ereignis-Log.
+- **Fix-Idee:**
+  - nur nach unten scrollen, wenn man vorher schon ganz unten war;
+  - Text nicht ersetzen, wenn er sich nicht geändert hat oder gerade etwas markiert ist;
+  - Button „Pause“ und „Kopieren“ (Clipboard) am Log.
+- **Workaround heute:** im selben Browser (eingeloggt) direkt `http://<IP>/logdata` bzw.
+  `/eventlogdata` öffnen – reiner Text ohne Auto-Aktualisierung.

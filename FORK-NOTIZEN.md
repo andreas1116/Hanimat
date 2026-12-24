@@ -48,3 +48,8 @@ Zenutrix/Hanimat – geprüft und ggf. als Pull Request eingereicht werden.
   anzeigen statt pauschal „API nicht erreichbar“.
 - **Hinweis:** `checkReader` (200 OK) prüft nur, ob der Reader gekoppelt ist – **nicht**, ob er online ist.
   Online-Status wäre über `GET /v0.1/merchants/{mid}/readers/{rid}/status` abfragbar.
+- **Beobachtung 24.12.:** Solo dauerhaft am USB-Ladegerät. Nach Solo-Neustart: 1. Versuch 19:33:26 noch 422,
+  2. Versuch 9 s später OK (Zahlung SUCCESSFUL). Solo braucht offenbar einen Moment, um wieder mit der
+  SumUp-Cloud verbunden zu sein.
+- **Fix-Idee:** bei 422 („device offline/busy“) automatisch nach 5–10 s **einmal erneut** versuchen,
+  Display-Text „Terminal nicht bereit – bitte erneut versuchen“ statt „API nicht erreichbar“.

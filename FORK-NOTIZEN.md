@@ -49,3 +49,17 @@ Setup: original V1.5.3, 24 Fächer, SumUp Solo (Cloud API, dauerhaft am USB-Netz
 - **Abhilfe:** `/logdata` bzw. `/eventlogdata` direkt aufrufen – unter derselben Adresse wie beim Login
   (Session-Cookie), sonst „Not authorized.“
 - **Idee:** nur scrollen, wenn schon unten; bei Markierung nicht ersetzen; Buttons „Pause“/„Kopieren“.
+
+## 6. Web-UI: nach jeder Aktion weiße Seite, danach Sprung zum Seitenanfang
+
+- **Symptom:** Klick auf z. B. Relais-Test → weiße Seite „Relais Fach 1 ausgeloest.“ → nach 2 s komplett
+  neu geladen, Dashboard oben, Daten kurz leer („Lade Daten…“).
+- **Ursache:** Formulare werden klassisch abgeschickt; der ESP antwortet mit Text + `<meta refresh>`
+  (27×) oder `302` (17×) in `src/web_handlers.h`. Danach lädt der Browser `index.html` (~54 KB),
+  `app.js`, `style.css` und alle Daten neu.
+- **Idee (nur Web-UI, ESP-Code bleibt):** in `data/app.js` einen zentralen `submit`-Handler: Formular per
+  `fetch()` senden, Antworttext als kleine Meldung (Toast) einblenden, nur die Daten der aktuellen Seite
+  neu laden. Seite, Scroll-Position und Eingabefelder bleiben. Entlastet den ESP sogar, weil das
+  Neuladen der ganzen Seite entfällt. Bestehendes `data-confirm` einbeziehen.
+- **Ausnahmen (normal absenden):** Login/Logout, Datei-Upload (`/ota-upload`), alles mit Neustart
+  (`/setwifi`, `/setstaticip`, Neustart, Werksreset).

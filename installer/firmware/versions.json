@@ -2,8 +2,8 @@
   "versions": [
     {
       "version": "V1.5.3-mdns",
-      "commit": "0fd842fd90c81be4c3fdef976c129535481e2ccc",
-      "built": "2026-12-25 11:36:01",
+      "commit": "ec9cb4793f75591b6c5567195e19f6215bcca64d",
+      "built": "2026-12-26 11:01:47",
       "size": 1581696
     }
   ],

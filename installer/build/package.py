@@ -73,6 +73,6 @@ def key(v):
     nums = [int(x) for x in re.findall(r"\d+", v["version"].split("-")[0])]
     return (nums, v.get("built", ""))
 data["versions"].sort(key=key, reverse=True)
-data["latest"] = version  # zuletzt gebaute Version ist die aktuelle
+data["latest"] = data["versions"][0]["version"]  # hoechste Versionsnummer (bei Gleichstand neuester Build)
 vfile.write_text(json.dumps(data, indent=2))
 print(f"OK {version}: app@{hex(app_offset)} littlefs@{hex(fs_offset)} -> {out}")

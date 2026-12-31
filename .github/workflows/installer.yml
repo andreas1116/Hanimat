@@ -46,7 +46,8 @@ jobs:
       - name: Version ermitteln
         id: ver
         run: |
-          VER=$(grep -oP 'FIRMWARE_VERSION\s*=\s*"\K[^"]+' src-build/src/main.cpp)
+          # ab V1.6.x steht die Version in src/config.h, davor in src/main.cpp
+          VER=$(grep -rhoP 'FIRMWARE_VERSION\s*=\s*"\K[^"]+' src-build/src | head -1)
           COMMIT=$(git -C src-build rev-parse HEAD)
           echo "version=$VER"   >> "$GITHUB_OUTPUT"
           echo "commit=$COMMIT" >> "$GITHUB_OUTPUT"

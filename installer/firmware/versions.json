@@ -1,11 +1,17 @@
 {
   "versions": [
     {
+      "version": "V1.6.2",
+      "commit": "bafb3c46e235db48ad5a14e609ffba6f88ffda4c",
+      "built": "2026-12-31 17:23:41",
+      "size": 1659200
+    },
+    {
       "version": "V1.5.3-mdns",
       "commit": "4fe712f062ad17927775ce58f3baeffce03269bd",
       "built": "2026-12-31 17:21:37",
       "size": 1581696
     }
   ],
-  "latest": "V1.5.3-mdns"
+  "latest": "V1.6.2"
 }

@@ -270,9 +270,17 @@
             <div class="timing-label">
               Relais Ausgabezeit
               <span class="unit">ms</span>
-              <i class="info-icon">i<span class="tip">Wie lange das Ausgabe-Relais aktiviert bleibt (= Motorlaufzeit). Zu kurz &rarr; Produkt wird nicht ausgegeben. Standardwert: 5000 ms</span></i>
+              <i class="info-icon">i<span class="tip">Wie lange das Ausgabe-Relais aktiviert bleibt (Schloss bzw. Motorlaufzeit). Zu kurz &rarr; Fach öffnet nicht bzw. Produkt wird nicht ausgegeben. Standardwert: 5000 ms</span></i>
             </div>
             <input type="number" name="disp_time" min="500" max="30000" value="">
+          </div>
+          <div class="input-group">
+            <div class="timing-label">
+              Anzeigedauer Ausgabe
+              <span class="unit">ms</span>
+              <i class="info-icon">i<span class="tip">Wie lange das Display nach dem Kauf &bdquo;Fach offen&ldquo; mit Fortschrittsbalken zeigt. Ist sie kürzer als die Relais-Ausgabezeit, gilt die Relais-Ausgabezeit. Standardwert: 5000 ms</span></i>
+            </div>
+            <input type="number" name="disp_show_time" min="1000" max="30000" value="">
           </div>
           <div class="input-group">
             <div class="timing-label">
@@ -720,6 +728,21 @@
           <button data-action="check-update" class="btn-sec" style="width:auto;"><svg class="ico"><use href="#i30"/></svg> Version prüfen</button>
           <button id="full-update-btn" data-action="full-update" class="btn-main" style="width:auto; display:none;"><svg class="ico"><use href="#i12"/></svg> Alles aktualisieren</button>
         </div>
+      </div>
+
+      <h2>Einstellungen sichern</h2>
+      <div style="background:rgba(255,255,255,0.05); padding:1.5rem; border-radius:10px; margin-bottom:2rem;">
+        <p style="margin-top:0; font-size:0.85rem; color:var(--text-sec);">Speichert alle Einstellungen (Preise, Fächer, Münz-/Schein-Impulse, Zeiten, SumUp, Telegram, Netzwerk …) als Datei auf diesem Gerät. Empfohlen vor jedem Update. Guthaben und Kassenstand werden nicht gesichert.</p>
+        <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer; margin-bottom:1rem; font-size:0.9rem;">
+          <input type="checkbox" id="backup-secrets" checked>
+          <span>Zugangsdaten mitsichern (Admin-Passwort, SumUp-API-Key, Telegram-Token, WLAN, Service-PIN, WireGuard). Datei dann sicher aufbewahren!</span>
+        </label>
+        <button type="button" data-action="backup-download" class="btn-sec" style="width:auto; margin-bottom:1.5rem;"><svg class="ico"><use href="#i12"/></svg> Einstellungen herunterladen</button>
+        <div class="input-group">
+          <label>Sicherung wiederherstellen</label>
+          <input type="file" id="backup-file" accept=".json,application/json" style="padding:1rem;">
+        </div>
+        <button type="button" data-action="backup-restore" class="btn-main" style="width:auto;">Wiederherstellen &amp; Neustart</button>
       </div>
 
       <h2>Datei Upload</h2>

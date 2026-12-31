@@ -127,6 +127,42 @@ function submitForm(form, e) {
     .then(function() { Array.prototype.forEach.call(buttons, function(b) { b.disabled = false; }); });
 }
 
+// ── Einstellungen sichern / wiederherstellen (alv) ──────────────────
+function backupDownload() {
+  var cb = document.getElementById('backup-secrets');
+  window.location.href = '/api/backup' + (cb && cb.checked ? '?secrets=1' : '');
+}
+
+function backupRestore(btn) {
+  var input = document.getElementById('backup-file');
+  var file = input && input.files && input.files[0];
+  if (!file) { showToast(t('Bitte zuerst eine Sicherungsdatei auswählen.'), false); return; }
+  var reader = new FileReader();
+  reader.onload = function() {
+    var data;
+    try { data = JSON.parse(reader.result); } catch (e) { data = null; }
+    if (!data || data.hanimat_backup !== 1 || !data.nvs) {
+      showToast(t('FEHLER: Keine gültige Sicherungsdatei.'), false);
+      return;
+    }
+    var info = t('Einstellungen aus der Sicherung (%1) übernehmen? Der Automat startet danach neu.')
+      .replace('%1', (data.hostname || '?') + ', ' + (data.firmware || '?'));
+    if (!confirm(info)) return;
+    btn.disabled = true;
+    api('/api/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: reader.result })
+      .then(function(r) {
+        return r.json().catch(function() { return { ok: r.ok, msg: 'Antwort vom Automaten nicht lesbar (HTTP %1).', arg: String(r.status) }; });
+      })
+      .then(function(d) {
+        showToast(serverMessage(d), d.ok);
+        if (d.restart) { setTimeout(function() { window.location.href = '/'; }, 15000); return; }
+        btn.disabled = false;
+      })
+      .catch(function(err) { showToast(t('Keine Verbindung zum Automaten.') + ' ' + err.message, false); btn.disabled = false; });
+  };
+  reader.readAsText(file);
+}
+
 window.setUploadType = function(radio) {
   var form = document.getElementById('ota-upload-form');
   if (form) form.action = radio.value === 'fs' ? '/ota-upload-fs' : '/ota-upload';
@@ -229,6 +265,7 @@ function populateTiming(c) {
   setVal('bill_isr_debounce',   c.bill_isr_debounce);
   setVal('bill_group_timeout',  c.bill_group_timeout);
   setVal('disp_time',           c.disp_time);
+  setVal('disp_show_time',      c.disp_show_time);
   setVal('keypad_time',         c.keypad_time);
   setVal('slot_sel_time',       c.slot_sel_time);
   setVal('disp_timeout',        c.disp_timeout);
@@ -968,6 +1005,8 @@ function bindAll() {
       else if (act === 'log-copy')     copyLog(el.dataset.target);
       else if (act === 'copy-text')    copyText(el.dataset.target, 'In die Zwischenablage kopiert.');
       else if (act === 'go-password')  navTo('password-config', true);
+      else if (act === 'backup-download') backupDownload();
+      else if (act === 'backup-restore')  backupRestore(el);
     };
   });
   document.querySelectorAll('.info-icon').forEach(function(icon) {

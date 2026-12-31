@@ -1,6 +1,14 @@
 # Notizen – Beobachtungen aus dem Betrieb
 
-Fork-Stand: **V1.6.2** von Zenutrix/Hanimat (unverändert) + Web-Installer (`installer/`).
+Fork-Stand: **V1.6.2-alv** = V1.6.2 von Zenutrix/Hanimat + eigene Erweiterungen + Web-Installer (`installer/`).
+
+## Eigene Erweiterungen (V1.6.2-alv, in Erprobung)
+
+- **Einstellungen sichern/wiederherstellen** (Seite Update): kompletter NVS-Namensraum als JSON-Datei,
+  optional mit Zugangsdaten; ohne Guthaben, Kassenstand, Update-Stand, Zähler. `src/backup.cpp`.
+- **Anzeigedauer Ausgabe** getrennt von der Relais-Ausgabezeit (Seite Zeiten): Schloss bekommt nur kurz Strom,
+  Display zeigt „Fach offen“ länger. Einstellung `disp_show_time`, mind. so lang wie die Relaiszeit.
+- Version mit Bindestrich (`-alv`), sonst hält die Update-Prüfung sie für unlesbar und bietet V1.6.2 als „neuer“ an.
 
 ## In V1.6.2 behoben (Abgleich 31.12.)
 

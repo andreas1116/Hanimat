@@ -102,6 +102,19 @@ Am Gerät noch zu prüfen: Display-Texte für Kunden, Service-Menü-Bedienung.
   hilft aber erst nach dem Umstieg.
 - **Abhilfe:** V1.6.2 einmal per USB flashen (Web-Installer).
 
+## Webinstaller hanimat.at: „Failed to fetch“ ohne www (gemeldet an Thomas)
+
+- **Symptom:** https://hanimat.at/installer/index.html → „Installation failed – Failed to fetch“
+  (Chrome, mehrere ESP32, gleiches Kabel).
+- **Gegenprobe:** https://www.hanimat.at/installer/index.html (mit www) funktioniert; der eigene Installer
+  (GitHub Pages) ebenfalls. → Ursache liegt an der Seite, nicht an Hardware/Treiber.
+- **Vermutung:** Firmware-Dateien liegen unter `www.hanimat.at`; von der Seite ohne www blockiert der Browser
+  den Download (CORS).
+- **Lösungsvorschläge:** `hanimat.at` → `www.hanimat.at` weiterleiten, relative Pfade im Manifest, oder Header
+  `Access-Control-Allow-Origin` setzen.
+- **Bis dahin:** Installer immer mit www öffnen. **Achtung:** Der offizielle Installer löscht den ESP32
+  vollständig (alle Einstellungen) → vorher Sicherung herunterladen.
+
 ## Bestätigte Scheinprüfer-Einstellung (TB77, Euro)
 
 - DIP 1: SW1–3 = OFF/ON/OFF → **3 Impulse pro 5 €** (5/10/20 € = 3/6/12), SW9 OFF (keine 50 €).

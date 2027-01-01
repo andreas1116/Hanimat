@@ -15,6 +15,9 @@ Branch `feature/alv-backup-schlosszeit`, in `main` zusammengeführt.
 - **Haken „Zugangsdaten mitsichern“** (vorab an): Admin-Passwort, SumUp-API-Key, Telegram-Token, WLAN-Passwort,
   Service-PIN, WireGuard-Schlüssel. Ohne Haken fehlen diese in der Datei.
 - **Nie gesichert:** Guthaben, Kassenstand, Update-Stand (`fwVerNvs`, `fsFwVer`), Absturzzähler, interne Marker.
+- **Bewusst mitgesichert** (liegen im selben Speicher): Gesamtumsatz (`totalRev`) und Verkaufszähler je Fach
+  (im Fach-Block `slotData`). Beim Wiederherstellen einer älteren Datei gehen sie auf deren Stand zurück.
+  Sonst keine Statistik- oder Logdaten.
 - **Aufbau der Datei:**
   - `lesbar` – nur zur Ansicht: Münz-/Schein-Impulse in €, Fächer (Preis, voll, gesperrt, Abholfach), Geldfach,
     alle Einstellungen mit Einheit.

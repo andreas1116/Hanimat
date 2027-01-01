@@ -73,8 +73,12 @@ Branch `feature/alv-backup-schlosszeit`, in `main` zusammengeführt.
 
 ## Offene Ideen
 
-- Beide Erweiterungen später als Pull Request an Zenutrix/Hanimat anbieten (bewusst schlank: keine fork-spezifischen
-  Optionen wie eigene Update-Quelle, damit alles ans Original weitergegeben werden kann).
+- **Pull Requests an Zenutrix/Hanimat eingereicht** (alle drei, Basis V1.6.2, je nur `src/`/`data/`):
+  1. Einstellungen sichern/wiederherstellen – Branch `pr/einstellungen-sichern`
+  2. Anzeigedauer getrennt von der Relaiszeit – Branch `pr/anzeigedauer-ausgabe` (#11)
+  3. WebIF-Version nach Neuflashen – Branch `pr/webif-version-erkennen`
+  Links/Status: `PULL-REQUESTS.md`. Änderungswünsche von Thomas im jeweiligen Branch umsetzen.
+  Grundsatz: keine fork-spezifischen Optionen (z. B. eigene Update-Quelle), damit alles weitergegeben werden kann.
 
 ## In V1.6.2 behoben (Abgleich 31.12.)
 

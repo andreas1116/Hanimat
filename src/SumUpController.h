@@ -9,6 +9,38 @@
 // Verknüpfung zur Log-Funktion, die in main.cpp definiert ist
 extern void logMessage(const String& msg);
 
+/**
+ * @brief Liest aus einer Netzwerk-Verbindung und wartet dabei MIT Pausen (vTaskDelay) auf Daten. (alv)
+ *        Stream::timedRead() des Arduino-Cores wartet aktiv ohne Pause: troepfeln die Daten langsam,
+ *        bekommt der Idle-Task auf Kern 0 keine Rechenzeit und der Task-Watchdog startet den ESP neu.
+ *        Zusaetzlich begrenzt: hoechstens stallMs ohne neue Daten und totalMs fuer die ganze Antwort.
+ */
+class PatientReader : public Stream {
+public:
+    PatientReader(WiFiClient &c, unsigned long totalMs, unsigned long stallMs)
+        : _c(c), _start(millis()), _total(totalMs), _stall(stallMs) { setTimeout(0); }
+    int available() override { return _c.available(); }
+    int read() override { return waitData() ? _c.read() : -1; }
+    int peek() override { return waitData() ? _c.peek() : -1; }
+    size_t write(uint8_t) override { return 0; }
+    void flush() override {}
+    bool timedOut() const { return _timedOut; }
+private:
+    bool waitData() {
+        unsigned long last = millis();
+        while (_c.available() <= 0) {
+            if (!_c.connected()) return _c.available() > 0;
+            unsigned long now = millis();
+            if (now - _start >= _total || now - last >= _stall) { _timedOut = true; return false; }
+            vTaskDelay(pdMS_TO_TICKS(5));
+        }
+        return true;
+    }
+    WiFiClient   &_c;
+    unsigned long _start, _total, _stall;
+    bool          _timedOut = false;
+};
+
 class SumUpController {
 private:
     String apiKey;
@@ -67,7 +99,7 @@ public:
      */
     static void configureClient(WiFiClientSecure &client, HTTPClient &http) {
         client.setInsecure();
-        client.setHandshakeTimeout(8);
+        client.setHandshakeTimeout(15); // alv: 8 s war bei langsamer Gegenstelle zu knapp (HTTP -1)
         http.setConnectTimeout(5000);
         http.setTimeout(5000);
     }
@@ -291,7 +323,7 @@ bool unpairReader() {
     // --- STATUS PRÜFEN (robuste Verlaufs-Suche) ---
     /** @brief Anzahl der durchsuchten History-Eintraege (frueher 5: bei Betrieb auf demselben
      *         SumUp-Konto, z.B. weiteren Terminals, fiel die eigene Zahlung dort heraus). */
-    static const int HISTORY_LIMIT = 25;
+    static const int HISTORY_LIMIT = 10; // alv: 25 -> 10, weniger Daten je Abfrage (V1.5.3: 5)
 
     /**
      * @brief Sucht die Transaktions-ID in der Historie des Händlers.
@@ -315,7 +347,8 @@ bool unpairReader() {
             int httpCode = http.GET();
 
             if (httpCode == 200) {
-                WiFiClient &stream = http.getStream();
+                // alv: mit Pausen lesen, max. 8 s ohne Daten, max. 15 s fuer die ganze Antwort
+                PatientReader stream(http.getStream(), 15000, 8000);
                 // Erstes Zeichen bestimmt das Format: Objekt mit "items" (laut API) oder reine Liste.
                 // peek() wartet hoechstens den Stream-Timeout ab und entnimmt nichts.
                 int first = stream.peek();
@@ -374,7 +407,7 @@ bool unpairReader() {
                         log("Transaktionsliste leer.");
                     }
                 } else {
-                    log("Statusabfrage: JSON-Fehler (" + String(err.c_str()) + ").");
+                    log("Statusabfrage: JSON-Fehler (" + String(err.c_str()) + (stream.timedOut() ? ", Zeitlimit" : "") + ").");
                 }
             } else {
                 log("Statusabfrage: HTTP " + String(httpCode));

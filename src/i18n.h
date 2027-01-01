@@ -92,7 +92,8 @@ extern Lang currentLang;
   X(S_ERR_MIN_CARD_AMOUNT_FMT, "Kartenzahlung erst ab %s") \
   X(S_CARD_PAYMENT,            "Kartenzahlung") \
   X(S_TO_PAY_FMT,              "Zu zahlen: %s") \
-  X(S_FOLLOW_TERMINAL,         "Karte oder Handy ans Terminal halten") \
+  X(S_FOLLOW_TERMINAL,         "Jetzt Karte oder Handy ans Terminal halten") \
+  X(S_TERMINAL_PREPARING,      "Terminal wird vorbereitet ...") \
   X(S_ERR_API,                 "Gerade nicht möglich") \
   X(S_PAY_CASH,                "Bitte mit Münzen oder Scheinen bezahlen.") \
   X(S_PAID,                    "Bezahlt") \

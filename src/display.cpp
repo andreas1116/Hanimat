@@ -928,6 +928,12 @@ void displayCardPaymentScreen(const String &line1, const String &line2) {
     lv_timer_handler();
 }
 
+void displayCardPaymentMessage(const String &text) {
+    if (lv_scr_act() != scr_card) return;
+    _set(c_msg, text.c_str());
+    lv_timer_handler();
+}
+
 // ─── ÖFFENTLICH: FEHLER-/MELDUNGS-SCREEN ───────────────────────────────
 void displayErrorMessage(const String &title, const String &line1, const String &kicker,
                          const String &line2, uint8_t style, MsgHint hint) {

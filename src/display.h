@@ -22,6 +22,8 @@ void displayWifiSetupStatus(const char *title, const char *l1, const char *l2, c
 void displayOTAMessageTFT(const String &line1, const String &line2 = "", const String &line3 = "");
 void displayOTAProgressTFT(int pct);
 void displayCardPaymentScreen(const String &line1, const String &line2);
+/** @brief Nur den Hinweistext des Kartenzahlungs-Screens aendern (wenn er gerade angezeigt wird). (alv) */
+void displayCardPaymentMessage(const String &text);
 // Meldungs-Screen: Farbe des seitlichen Balkens (+ MSG_LAST_ACCENT: letzte Zeile in Honig)
 enum : uint8_t { MSG_WARN = 0, MSG_OK = 1, MSG_MUTED = 2, MSG_ACCENT = 3, MSG_TEXT = 4, MSG_LAST_ACCENT = 0x10 };
 // Fusszeile des Meldungs-Screens

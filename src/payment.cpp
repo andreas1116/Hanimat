@@ -1203,7 +1203,8 @@ static void handleSumUpPaymentInitiation() {
   // resetDisplayToDefault() ausloesen.
   errorDisplayActive = false;
   lastDrawnMode = DrawnMode::NONE;
-  displayCardPaymentScreen(trf(S_TO_PAY_FMT, moneyStr(remainingCents).c_str()), tr(S_FOLLOW_TERMINAL));
+  // alv: erst "wird vorbereitet" - "Karte hinhalten" erst, wenn der Checkout beim Terminal ist
+  displayCardPaymentScreen(trf(S_TO_PAY_FMT, moneyStr(remainingCents).c_str()), tr(S_TERMINAL_PREPARING));
 }
 
 /**
@@ -1399,7 +1400,10 @@ static void handleSumUpResult(const SumUpResult &r) {
       logf("SumUp: Checkout gestartet (ID %s), warte auf das Terminal...", r.txId);
       sumUpPersistOpen(); // ueberlebt ab jetzt Neustart/Stromausfall
       if (sumUpAbortRequested) beginSumUpCancel(S_PAYMENT, S_CANCELLED);
-      else                     sumUpPhase = SumUpPhase::WAITING;
+      else {
+        sumUpPhase = SumUpPhase::WAITING;
+        displayCardPaymentMessage(tr(S_FOLLOW_TERMINAL)); // alv: jetzt ist das Terminal bereit
+      }
       return;
 
     case SumUpJob::POLL:
@@ -1511,9 +1515,10 @@ void processSumUp() {
       break;
 
     case SumUpPhase::WAITING:
-      if (now - lastSumUpCheckTime >= 2000) { // Status alle 2 s ueber die History-Suche
+      // alv: offen gehaltene Verbindung -> Abfrage 1 s nach der letzten Antwort (vorher 2 s + neuer Handshake)
+      if (now - lastSumUpCheckTime >= 1000) {
         lastSumUpCheckTime = now;
-        sumUpSubmit(SumUpOp::STATUS, SumUpJob::POLL, 0, currentSumUpTxId);
+        sumUpSubmit(SumUpOp::STATUS_FAST, SumUpJob::POLL, 0, currentSumUpTxId);
       }
       break;
 

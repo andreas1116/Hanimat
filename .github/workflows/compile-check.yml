@@ -1,0 +1,38 @@
+# Nur fuer den Fork: baut einen Branch (z. B. einen PR-Branch) zur Pruefung.
+# Veraendert nichts am Repository und nichts am Installer.
+name: Build-Pruefung
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, der gebaut werden soll"
+        required: true
+      source:
+        description: "Repository (owner/name)"
+        required: false
+        default: "andreas1116/Hanimat"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ inputs.source }}
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.platformio
+          key: pio-${{ hashFiles('platformio.ini') }}
+      - name: Firmware + LittleFS bauen
+        run: |
+          pip install -q platformio
+          pio run -e esp32dev
+          pio run -e esp32dev -t buildfs

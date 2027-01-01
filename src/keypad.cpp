@@ -221,6 +221,7 @@ static void processKeypadSelection(bool finalize) {
   if (slotNum >= 1 && slotNum <= activeSlots) {
     selectedSlot = slotNum - 1;
     logf("Tastatur: Fach %d gewaehlt.", selectedSlot + 1);
+    sumUpWarmup(); // alv: Verbindung zu SumUp schon jetzt aufbauen
     slotSelectedTime = millis();
     currentSystemState = CurrentSystemState::USER_INTERACTION;
 

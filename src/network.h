@@ -35,7 +35,7 @@ bool networkOnline();
 //  payment.cpp gibt einen Auftrag ab und holt das Ergebnis spaeter ab - der loop() wartet nie
 //  auf SumUp. Es laeuft immer nur ein Auftrag gleichzeitig.
 // -----------------------------------------------------------------
-enum class SumUpOp : uint8_t { START, STATUS, CANCEL_AND_STATUS, STATUS_FAST }; // STATUS_FAST: offen gehaltene Verbindung (alv)
+enum class SumUpOp : uint8_t { START, STATUS, CANCEL_AND_STATUS, STATUS_FAST, WARMUP }; // STATUS_FAST/WARMUP: offen gehaltene Verbindung (alv)
 struct SumUpResult {
   SumUpOp op;
   bool    ok;          // START: Checkout angelegt

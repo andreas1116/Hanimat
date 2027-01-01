@@ -171,6 +171,8 @@ static void netTaskMain(void*) {
   static WiFiClientSecure fastClient;
   static HTTPClient       fastHttp;
   bool fastOpen = false;
+  unsigned long warmUntil = 0; // alv: vorgewaermte Verbindung bis dahin offen halten
+  static const unsigned long WARM_KEEP_MS = 45000;
 
   for (;;) {
     netBeat = millis();
@@ -180,9 +182,18 @@ static void netTaskMain(void*) {
       SumUpResult res = {};
       res.op = req.op;
       xSemaphoreTake(sumUpMutex, portMAX_DELAY);
-      // Vor jedem anderen Auftrag die offene Verbindung schliessen: nie zwei TLS-Verbindungen gleichzeitig (Speicher)
-      if (req.op != SumUpOp::STATUS_FAST && fastOpen) { fastClient.stop(); fastOpen = false; }
-      if (req.op == SumUpOp::STATUS_FAST) {
+      // Auftraege mit eigener Verbindung: die offene vorher schliessen - nie zwei TLS-Verbindungen gleichzeitig (Speicher)
+      if ((req.op == SumUpOp::STATUS || req.op == SumUpOp::CANCEL_AND_STATUS) && fastOpen) { fastClient.stop(); fastOpen = false; }
+      if (req.op == SumUpOp::WARMUP) {
+        // alv: beim Tastendruck schon die Verbindung zu SumUp aufbauen (TLS-Handshake vorziehen)
+        unsigned long t0 = millis();
+        int battery = -1;
+        sumUp.readerOnlineStatus(battery, &fastClient, &fastHttp);
+        fastOpen  = fastClient.connected();
+        warmUntil = millis() + WARM_KEEP_MS;
+        logf("SumUp: Verbindung vorgewaermt (%lu ms)%s.", millis() - t0, fastOpen ? "" : " - nicht offen gehalten");
+        res.ok = fastOpen;
+      } else if (req.op == SumUpOp::STATUS_FAST) {
         String status = sumUp.checkStatusKeepAlive(String(req.txId), fastClient, fastHttp);
         fastOpen = fastClient.connected();
         strlcpy(res.status, status.c_str(), sizeof(res.status));
@@ -190,7 +201,17 @@ static void netTaskMain(void*) {
       } else if (req.op == SumUpOp::START) {
         String txId;
         int httpCode = 0;
-        res.ok = sumUp.startPayment(req.amountCents, txId, &httpCode);
+        bool warm = fastOpen && fastClient.connected();
+        if (warm) logMessage("SumUp: Checkout ueber vorgewaermte Verbindung.");
+        res.ok = sumUp.startPayment(req.amountCents, txId, &httpCode, &fastClient, &fastHttp);
+        // -1/-2/-3: Verbindung tot bzw. Anfrage nicht gesendet -> SumUp hat nichts erhalten, sofort neu versuchen
+        if (!res.ok && warm && httpCode >= -3 && httpCode <= -1) {
+          logf("SumUp: vorgewaermte Verbindung unbrauchbar (HTTP %d), neuer Aufbau.", httpCode);
+          fastClient.stop();
+          httpCode = 0;
+          res.ok = sumUp.startPayment(req.amountCents, txId, &httpCode, &fastClient, &fastHttp);
+        }
+        fastOpen = fastClient.connected();
         res.httpCode = (int16_t)httpCode;
         strlcpy(res.txId, txId.c_str(), sizeof(res.txId));
       } else {
@@ -205,8 +226,8 @@ static void netTaskMain(void*) {
       continue; // gleich nach weiteren Auftraegen sehen
     }
 
-    // Zahlung vorbei: offene Verbindung freigeben (alv)
-    if (fastOpen && !isSumUpTransactionActive) { fastClient.stop(); fastOpen = false; }
+    // Zahlung vorbei bzw. Vorwaermzeit um: offene Verbindung freigeben (alv)
+    if (fastOpen && !isSumUpTransactionActive && (long)(millis() - warmUntil) >= 0) { fastClient.stop(); fastOpen = false; }
 
     // --- Telegram (nicht waehrend einer Kartenzahlung: ein Versand kann Sekunden dauern) ---
     if (!telegramEnabled) {
@@ -217,7 +238,7 @@ static void netTaskMain(void*) {
         tgHeld  = false;
         tgFails = 0;
       }
-    } else if (!isSumUpTransactionActive) {
+    } else if (!isSumUpTransactionActive && !fastOpen) { // alv: nicht neben der vorgewaermten Verbindung
       if (!tgHeld && tgTake(msg)) {
         tgFails   = 0;
         retryWait = 0;
@@ -266,7 +287,7 @@ static void netTaskMain(void*) {
     // --- Status-Heartbeat ---
     bool pingDue = firstPingDone ? (millis() - lastPing >= STATUS_INTERVAL_MS)
                                  : (millis() >= STATUS_FIRST_DELAY);
-    if (pingDue && !isSumUpTransactionActive) { // alv: nicht waehrend einer Kartenzahlung (Speicher/Netz fuer SumUp)
+    if (pingDue && !isSumUpTransactionActive && !fastOpen) { // alv: nicht waehrend einer Kartenzahlung (Speicher/Netz fuer SumUp)
       lastPing = millis();
       firstPingDone = true;
       if (statusEnabled && isOnline()) sendStatusPing();

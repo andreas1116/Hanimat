@@ -1786,6 +1786,19 @@ static void handleEventLogDataRequest() {
  *        Ältester Eintrag zuerst (chronologische Reihenfolge).
  *        Format: [{"time":"dd.MM. HH:mm:ss","slot":1,"price":"1.50","method":"CASH"}, ...]
  */
+/** @brief GET /crashlog: System-Log vor dem letzten Absturz (Text). (alv) */
+static void handleCrashLog() {
+  if (!requireAuth()) return;
+  if (!LittleFS.exists(CRASH_LOG_FILE)) {
+    server.send(200, "text/plain; charset=utf-8", "Kein Absturz-Log vorhanden.");
+    return;
+  }
+  File f = LittleFS.open(CRASH_LOG_FILE, "r");
+  if (!f) { server.send(500, "text/plain", "Datei nicht lesbar."); return; }
+  server.streamFile(f, "text/plain; charset=utf-8");
+  f.close();
+}
+
 static void handleSalesLog() {
   if (!requireAuth()) return;
 
@@ -1944,6 +1957,7 @@ void setupWebServer() {
   server.on("/logdata",      HTTP_GET, handleLogDataRequest);
   server.on("/eventlogdata", HTTP_GET, handleEventLogDataRequest);
   server.on("/saleslog",     HTTP_GET, handleSalesLog);
+  server.on("/crashlog",     HTTP_GET, handleCrashLog);
 
   // Einstellungen sichern / wiederherstellen (backup.cpp, alv)
   server.on("/api/backup",  HTTP_GET,  handleBackupDownload);

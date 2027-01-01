@@ -10,8 +10,10 @@
 
 constexpr const char* EVENT_LOG_FILE     = "/eventlog.txt";
 constexpr const char* EVENT_LOG_FILE_OLD = "/eventlog_old.txt";
+constexpr const char* CRASH_LOG_FILE     = "/crashlog.txt"; // alv: System-Log vor dem letzten Absturz
 
-void logInit();  // ganz am Anfang von setup() aufrufen
+void logInit();
+void logSaveCrashLog(const char* reason); // alv: nach Absturz in CRASH_LOG_FILE sichern  // ganz am Anfang von setup() aufrufen
 /** @brief Startet den Schreib-Task fuer das Ereignis-Log (nach LittleFS.begin()). */
 void logStartEventWriter();
 /**

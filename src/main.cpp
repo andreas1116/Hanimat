@@ -349,6 +349,7 @@ void setup() {
     logMessage("FEHLER: LittleFS konnte nicht gestartet werden!");
   } else {
     logf("LittleFS gestartet, %u Bytes frei.", (unsigned)(LittleFS.totalBytes() - LittleFS.usedBytes()));
+    if (wasUnexpectedReset) logSaveCrashLog(lastResetReason.c_str()); // alv
     logStartEventWriter();
     if (wasUnexpectedReset && !crashThrottled) logEventf("ABSTURZ erkannt beim Start: %s", lastResetReason.c_str());
   }

@@ -41,6 +41,68 @@ private:
     bool          _timedOut = false;
 };
 
+/**
+ * @brief Liest den Rumpf einer HTTP/1.1-Antwort (Content-Length oder "chunked") aus einer
+ *        offen gehaltenen Verbindung - mit Pausen und Zeitlimit (PatientReader). (alv)
+ *        drain() liest den Rest, damit die Verbindung fuer die naechste Abfrage sauber bleibt.
+ */
+class HttpBodyReader : public Stream {
+public:
+    HttpBodyReader(WiFiClient &c, int contentLength, unsigned long totalMs, unsigned long stallMs)
+        : _in(c, totalMs, stallMs), _chunked(contentLength < 0), _left(contentLength < 0 ? 0 : contentLength) {
+        setTimeout(0);
+        if (!_chunked && _left == 0) _eof = true;
+    }
+    int available() override { return (_peek >= 0) ? 1 : (_eof ? 0 : _in.available()); }
+    int read() override { if (_peek >= 0) { int c = _peek; _peek = -1; return c; } return next(); }
+    int peek() override { if (_peek < 0) _peek = next(); return _peek; }
+    size_t write(uint8_t) override { return 0; }
+    void flush() override {}
+    /** @brief Rest der Antwort lesen. false = Verbindung nicht wiederverwendbar. */
+    bool drain() { _peek = -1; while (!_eof) next(); return !_failed; }
+    bool failed()   const { return _failed; }
+    bool timedOut() const { return _in.timedOut(); }
+private:
+    int fail() { _failed = true; _eof = true; return -1; }
+    bool readLine(char *buf, size_t n) {
+        size_t i = 0;
+        for (;;) {
+            int c = _in.read();
+            if (c < 0) return false;
+            if (c == '\n') { buf[i] = 0; return true; }
+            if (c != '\r' && i < n - 1) buf[i++] = (char)c;
+        }
+    }
+    int next() {
+        if (_eof) return -1;
+        if (_chunked && _left == 0) {
+            char line[20];
+            if (!readLine(line, sizeof(line))) return fail();
+            long n = strtol(line, nullptr, 16);
+            if (n < 0) return fail();
+            if (n == 0) { // letzter Chunk: Trailer bis zur Leerzeile
+                do { if (!readLine(line, sizeof(line))) return fail(); } while (line[0] != 0);
+                _eof = true;
+                return -1;
+            }
+            _left = n;
+        }
+        int c = _in.read();
+        if (c < 0) return fail();
+        _left--;
+        if (_left == 0) {
+            if (_chunked) { char crlf[4]; if (!readLine(crlf, sizeof(crlf)) || crlf[0] != 0) return fail(); }
+            else _eof = true;
+        }
+        return c;
+    }
+    PatientReader _in;
+    bool _chunked;
+    long _left;
+    bool _eof = false, _failed = false;
+    int  _peek = -1;
+};
+
 class SumUpController {
 private:
     String apiKey;
@@ -417,6 +479,83 @@ bool unpairReader() {
             log("Statusabfrage: Verbindung fehlgeschlagen.");
         }
         return status;
+    }
+
+    // --- SCHNELLE STATUSABFRAGE WAEHREND DER ZAHLUNG (alv) ---
+    /** @brief Buchungen je schneller Abfrage: die eigene Zahlung ist waehrend der Zahlung ganz oben. */
+    static const int FAST_HISTORY_LIMIT = 5;
+
+    /**
+     * @brief Wie checkStatus(), aber ueber eine offen gehaltene Verbindung (HTTP/1.1 keep-alive):
+     *        kein neuer TLS-Handshake je Abfrage (spart ca. 2-3 s) -> Abfrage etwa jede Sekunde moeglich.
+     *        client/http gehoeren dem Netzwerk-Task und bleiben waehrend der Zahlung bestehen.
+     *        Bei jedem Fehler wird die Verbindung geschlossen; die naechste Abfrage baut sie neu auf.
+     */
+    String checkStatusKeepAlive(const String& trackingId, WiFiClientSecure &client, HTTPClient &http) {
+        if (trackingId.length() < 5) return "UNKNOWN";
+        configureClient(client, http);
+        http.setReuse(true);
+        http.useHTTP10(false);
+        String status = "ERROR";
+        String url = "https://api.sumup.com/v0.1/me/transactions/history?limit=" + String(FAST_HISTORY_LIMIT) + "&order=descending";
+        bool keep = false;
+        if (http.begin(client, url)) {
+            http.addHeader("Authorization", "Bearer " + apiKey);
+            int httpCode = http.GET();
+            if (httpCode == 200) {
+                HttpBodyReader body(http.getStream(), http.getSize(), 15000, 8000);
+                String err;
+                status = parseHistory(body, trackingId, err);
+                keep = body.drain();
+                if (err.length() > 0) {
+                    log("Statusabfrage: JSON-Fehler (" + err + (body.timedOut() ? ", Zeitlimit" : "") + ").");
+                    keep = false;
+                }
+            } else {
+                log("Statusabfrage: HTTP " + String(httpCode));
+            }
+            http.end();
+        } else {
+            log("Statusabfrage: Verbindung fehlgeschlagen.");
+        }
+        if (!keep) client.stop();
+        return status;
+    }
+
+    /**
+     * @brief Sucht trackingId in der History-Antwort (JSON aus s).
+     * @return "SUCCESSFUL", "FAILED", "PENDING" oder "ERROR" (dann steht in err der JSON-Fehler).
+     */
+    String parseHistory(Stream &s, const String& trackingId, String &err) {
+        int first = s.peek();
+        while (first == ' ' || first == '\r' || first == '\n' || first == '\t') { s.read(); first = s.peek(); }
+        JsonDocument d;
+        JsonDocument filter;
+        JsonObject itemFilter = (first == '[') ? filter[0].to<JsonObject>() : filter["items"][0].to<JsonObject>();
+        itemFilter["id"]                    = true;
+        itemFilter["client_transaction_id"] = true;
+        itemFilter["status"]                = true;
+        itemFilter["error_message"]         = true;
+        DeserializationError e = deserializeJson(d, s, DeserializationOption::Filter(filter));
+        if (e) { err = e.c_str(); return "ERROR"; }
+        JsonArray items;
+        if (d["items"].is<JsonArray>()) items = d["items"].as<JsonArray>();
+        else if (d.is<JsonArray>()) items = d.as<JsonArray>();
+        if (items.isNull()) { log("Transaktionsliste leer."); return "PENDING"; }
+        for (JsonObject t : items) {
+            String cId = t["client_transaction_id"].isNull() ? String("") : t["client_transaction_id"].as<String>();
+            String id  = t["id"].as<String>();
+            if (cId != trackingId && id != trackingId) continue;
+            String rawStatus = t["status"].as<String>();
+            log("Transaktion gefunden, Status " + rawStatus);
+            if (rawStatus == "SUCCESSFUL") return "SUCCESSFUL";
+            if (rawStatus == "FAILED" || rawStatus == "CANCELLED") {
+                if (!t["error_message"].isNull()) log("Grund: " + t["error_message"].as<String>());
+                return "FAILED";
+            }
+            return "PENDING";
+        }
+        return "PENDING";
     }
 
     // --- VORBEREITET, UNGETESTET: Status direkt abfragen statt ueber die History ---

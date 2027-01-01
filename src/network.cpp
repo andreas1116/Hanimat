@@ -167,6 +167,10 @@ static void netTaskMain(void*) {
   unsigned long retryWait = 0; // Pause nach einem Fehlversuch
   bool firstPingDone = false;
   static TelegramMsg msg; // Nachricht bleibt hier, bis der Versand geklappt hat
+  // Offen gehaltene Verbindung fuer die schnelle Statusabfrage waehrend einer Kartenzahlung (alv)
+  static WiFiClientSecure fastClient;
+  static HTTPClient       fastHttp;
+  bool fastOpen = false;
 
   for (;;) {
     netBeat = millis();
@@ -176,7 +180,14 @@ static void netTaskMain(void*) {
       SumUpResult res = {};
       res.op = req.op;
       xSemaphoreTake(sumUpMutex, portMAX_DELAY);
-      if (req.op == SumUpOp::START) {
+      // Vor jedem anderen Auftrag die offene Verbindung schliessen: nie zwei TLS-Verbindungen gleichzeitig (Speicher)
+      if (req.op != SumUpOp::STATUS_FAST && fastOpen) { fastClient.stop(); fastOpen = false; }
+      if (req.op == SumUpOp::STATUS_FAST) {
+        String status = sumUp.checkStatusKeepAlive(String(req.txId), fastClient, fastHttp);
+        fastOpen = fastClient.connected();
+        strlcpy(res.status, status.c_str(), sizeof(res.status));
+        res.ok = true;
+      } else if (req.op == SumUpOp::START) {
         String txId;
         int httpCode = 0;
         res.ok = sumUp.startPayment(req.amountCents, txId, &httpCode);
@@ -193,6 +204,9 @@ static void netTaskMain(void*) {
       xQueueOverwrite(sumUpResQueue, &res);
       continue; // gleich nach weiteren Auftraegen sehen
     }
+
+    // Zahlung vorbei: offene Verbindung freigeben (alv)
+    if (fastOpen && !isSumUpTransactionActive) { fastClient.stop(); fastOpen = false; }
 
     // --- Telegram (nicht waehrend einer Kartenzahlung: ein Versand kann Sekunden dauern) ---
     if (!telegramEnabled) {

@@ -70,14 +70,17 @@ Branch `feature/alv-backup-schlosszeit`, in `main` zusammengeführt.
   `CheckedPreferences` liefert aber 1/0 → bei jeder Kartenzahlung „FEHLER - Gutschrift konnte nicht im NVS
   vorgemerkt werden“, Journal wurde geschrieben, aber nie gelöscht → nach Neustart mögliche doppelte Gutschrift
   der letzten Kartenzahlung (wenn das Guthaben gerade dem Stand davor entspricht). Fix: `> 0`.
-  Status: eingebaut, Test am Automaten offen; PR an Thomas danach.
+  Status: getestet 01.01. – keine Fehlermeldung mehr; PR an Thomas vorbereiten.
 
-- **SumUp-Statusabfrage** (V1.6.2-alv2, Test offen): Nach Umstieg 1.5.3 → 1.6.2 bei gutem WLAN `HTTP -1`,
+- **SumUp-Statusabfrage** (V1.6.2-alv2): Nach Umstieg 1.5.3 → 1.6.2 bei gutem WLAN `HTTP -1`,
   `JSON-Fehler (IncompleteInput)` und Watchdog-Neustarts (auch Serie nach Neustart durch Nachkontrolle).
   Unterschiede zu V1.5.3: 25 statt 5 Buchungen, Auswerten direkt aus dem HTTP/1.0-Stream, Handshake-Limit 8 s,
   Abfrage im eigenen Task parallel zu Telegram/Status-Ping. `Stream::timedRead()` wartet ohne Pause →
   Idle-Task Kern 0 verhungert → Task-WDT (30 s). Änderung: `PatientReader` (Warten mit `vTaskDelay`,
   max. 8 s ohne Daten, 15 s gesamt), `HISTORY_LIMIT` 10, Handshake 15 s, Status-Ping nicht während Kartenzahlung.
+  **Test 01.01. abends:** 4 Zahlungen ohne Telegram, 3 Zahlungen mit Telegram – alle erfolgreich (6–12 s),
+  kein Absturz. Einmal `HTTP -1`, nächste Abfrage 5 s später erfolgreich. Heap-Minimum ca. 37 KB (knapp).
+  Weiter im Alltag beobachten; danach PR an Thomas.
 
 ### 4. Version
 

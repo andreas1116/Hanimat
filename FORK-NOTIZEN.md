@@ -70,7 +70,6 @@ Branch `feature/alv-backup-schlosszeit`, in `main` zusammengeführt.
 
 ## Offene Ideen
 
-- Verkaufszahlen je Fach im lesbaren Teil der Sicherung.
 - Beide Erweiterungen später als Pull Request an Zenutrix/Hanimat anbieten (bewusst schlank: keine fork-spezifischen
   Optionen wie eigene Update-Quelle, damit alles ans Original weitergegeben werden kann).
 
@@ -105,4 +104,3 @@ Am Gerät noch zu prüfen: Display-Texte für Kunden, Service-Menü-Bedienung.
 - DIP 1: SW1–3 = OFF/ON/OFF → **3 Impulse pro 5 €** (5/10/20 € = 3/6/12), SW9 OFF (keine 50 €).
 - Mapping: 3 = 5 €, 6 = 10 €, 12 = 20 €. Scheingruppen-Timeout **500 ms**. Getestet 24.12.: alle Scheine korrekt.
 - `billValues[17]` → max. 16 Impulse; 50 € nur bei 1 Impuls pro 5 € möglich.
-- Hinweis: Ein zweiter TB77 trägt „10**CN6**102“ statt „10**EU4**003“ – vermutlich China-Währung, nicht für Euro.

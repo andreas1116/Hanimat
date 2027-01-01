@@ -252,7 +252,7 @@ static void netTaskMain(void*) {
     // --- Status-Heartbeat ---
     bool pingDue = firstPingDone ? (millis() - lastPing >= STATUS_INTERVAL_MS)
                                  : (millis() >= STATUS_FIRST_DELAY);
-    if (pingDue) {
+    if (pingDue && !isSumUpTransactionActive) { // alv: nicht waehrend einer Kartenzahlung (Speicher/Netz fuer SumUp)
       lastPing = millis();
       firstPingDone = true;
       if (statusEnabled && isOnline()) sendStatusPing();

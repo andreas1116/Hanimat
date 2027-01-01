@@ -4,6 +4,21 @@ Fork-Stand: **V1.6.2-alv** = V1.6.2 von Zenutrix/Hanimat + eigene Erweiterungen 
 
 Inhalt: eigene Erweiterungen · Fork & Installer · in V1.6.2 behobene Punkte · Update-Fehler V1.5.3 · Scheinprüfer-Einstellung.
 
+## Versionsverlauf (eigene Builds)
+
+Firmware- und WebIF-Nummer zählen getrennt – das WebIF bekommt nur eine neue Nummer, wenn sich `data/` ändert.
+Jede Version steht im Installer in der Auswahlliste und unter `installer/firmware/<Version>/`.
+
+| Firmware | WebIF | Datum | Änderung | Upload nötig |
+|---|---|---|---|---|
+| V1.6.2-alv | V1.6.2-alv1 | 31.12. | Einstellungen sichern, Anzeigedauer getrennt | beide |
+| V1.6.2-alv | V1.6.2-alv2 | 01.01. | Dateiname mit Zeitstempel | littlefs |
+| V1.6.2-alv | V1.6.2-alv3 | 01.01. | WebIF-Versionsanzeige, Häkchen | beide |
+| V1.6.2-alv | – | 01.01. | SumUp-Gutschrift-Journal (`> 0`) | firmware |
+| **V1.6.2-alv2** | – | 01.01. | SumUp stabiler: Statusabfrage 10 statt 25 Buchungen, Lesen mit Pausen und Zeitlimit (kein Watchdog-Absturz), TLS-Handshake 15 s, kein Status-Ping während Kartenzahlung | firmware |
+
+Ab V1.6.2-alv2 bekommt jede Firmware-Änderung eine eigene Nummer (alv3, alv4 …).
+
 ## Eigene Erweiterungen (V1.6.2-alv)
 
 Stand 01.01.2027 – am Automaten getestet: Sichern, lesbarer Teil, Dateiname mit Zeitstempel.
@@ -56,6 +71,13 @@ Branch `feature/alv-backup-schlosszeit`, in `main` zusammengeführt.
   vorgemerkt werden“, Journal wurde geschrieben, aber nie gelöscht → nach Neustart mögliche doppelte Gutschrift
   der letzten Kartenzahlung (wenn das Guthaben gerade dem Stand davor entspricht). Fix: `> 0`.
   Status: eingebaut, Test am Automaten offen; PR an Thomas danach.
+
+- **SumUp-Statusabfrage** (V1.6.2-alv2, Test offen): Nach Umstieg 1.5.3 → 1.6.2 bei gutem WLAN `HTTP -1`,
+  `JSON-Fehler (IncompleteInput)` und Watchdog-Neustarts (auch Serie nach Neustart durch Nachkontrolle).
+  Unterschiede zu V1.5.3: 25 statt 5 Buchungen, Auswerten direkt aus dem HTTP/1.0-Stream, Handshake-Limit 8 s,
+  Abfrage im eigenen Task parallel zu Telegram/Status-Ping. `Stream::timedRead()` wartet ohne Pause →
+  Idle-Task Kern 0 verhungert → Task-WDT (30 s). Änderung: `PatientReader` (Warten mit `vTaskDelay`,
+  max. 8 s ohne Daten, 15 s gesamt), `HISTORY_LIMIT` 10, Handshake 15 s, Status-Ping nicht während Kartenzahlung.
 
 ### 4. Version
 

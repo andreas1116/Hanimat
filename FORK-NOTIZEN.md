@@ -16,6 +16,7 @@ Jede Version steht im Installer in der Auswahlliste und unter `installer/firmwar
 | V1.6.2-alv | V1.6.2-alv3 | 01.01. | WebIF-Versionsanzeige, Häkchen | beide |
 | V1.6.2-alv | – | 01.01. | SumUp-Gutschrift-Journal (`> 0`) | firmware |
 | **V1.6.2-alv2** | – | 01.01. | SumUp stabiler: Statusabfrage 10 statt 25 Buchungen, Lesen mit Pausen und Zeitlimit (kein Watchdog-Absturz), TLS-Handshake 15 s, kein Status-Ping während Kartenzahlung | firmware |
+| **V1.6.2-alv3** | – | 01.01. | Kartenzahlung schneller erkannt: offen gehaltene Verbindung (kein TLS-Handshake je Abfrage), Abfrage jede Sekunde, 5 Buchungen; Anzeige erst „Terminal wird vorbereitet ...“, dann „Jetzt Karte oder Handy ans Terminal halten“ | firmware |
 
 Ab V1.6.2-alv2 bekommt jede Firmware-Änderung eine eigene Nummer (alv3, alv4 …).
 

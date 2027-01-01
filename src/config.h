@@ -8,7 +8,7 @@
 
 // --- Firmware-Version ---
 constexpr const char* FIRMWARE_VERSION = "V1.6.2-alv";
-constexpr const char* FS_VERSION       = "V1.6.2-alv1";
+constexpr const char* FS_VERSION       = "V1.6.2-alv2";
 
 // --- Netzwerkname (WLAN-Hostname und mDNS "<name>.local"), im Webif aenderbar ---
 constexpr const char* DEFAULT_HOSTNAME = "hanimat";

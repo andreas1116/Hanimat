@@ -130,7 +130,26 @@ function submitForm(form, e) {
 // ── Einstellungen sichern / wiederherstellen (alv) ──────────────────
 function backupDownload() {
   var cb = document.getElementById('backup-secrets');
-  window.location.href = '/api/backup' + (cb && cb.checked ? '?secrets=1' : '');
+  api('/api/backup' + (cb && cb.checked ? '?secrets=1' : ''))
+    .then(function(r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      // Dateiname vom Automaten (hanimat-einstellungen-<name>.json) + Datum/Uhrzeit des PCs
+      var m = /filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') || '');
+      var base = (m ? m[1] : 'hanimat-einstellungen.json').replace(/\.json$/i, '');
+      var d = new Date();
+      function p2(n) { return (n < 10 ? '0' : '') + n; }
+      var stamp = d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + p2(d.getHours()) + p2(d.getMinutes());
+      return r.blob().then(function(b) { return { blob: b, name: base + '-' + stamp + '.json' }; });
+    })
+    .then(function(f) {
+      var url = URL.createObjectURL(f.blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = f.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function() { URL.revokeObjectURL(url); }, 2000);
+      showToast(t('Gespeichert als %1').replace('%1', f.name), true);
+    })
+    .catch(function(err) { showToast(t('Keine Verbindung zum Automaten.') + ' ' + err.message, false); });
 }
 
 function backupRestore(btn) {

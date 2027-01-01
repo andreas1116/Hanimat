@@ -41,9 +41,16 @@ Branch `feature/alv-backup-schlosszeit`, in `main` zusammengeführt.
   `src/display.cpp` (Balken), `data/index.html`, `data/app.js`.
 - Eingestellt am Automaten: Relaiszeit 500 ms, Anzeigedauer 5000 ms.
 
-### 3. Version
+### 3. Korrekturen (auch für das Original sinnvoll)
 
-- Firmware `V1.6.2-alv`, WebIF `V1.6.2-alv2`.
+- **WebIF-Versionsanzeige:** Nach Neuflashen des WebIF bei gleicher Firmware-Version zeigte die Update-Seite den
+  alten WebIF-Stand (wird nur bei geänderter Firmware-Version neu gelesen). Jetzt wird `/fs_version.txt` bei jedem
+  Start mit dem gespeicherten Stand verglichen (`src/settings.cpp`, `loadSettings()`).
+- **Häkchen „Zugangsdaten mitsichern“** im üblichen `check-row`-Stil ausgerichtet.
+
+### 4. Version
+
+- Firmware `V1.6.2-alv`, WebIF `V1.6.2-alv3`.
 - Bindestrich nötig: `V1.6.2alv` kann `parseVersionParts()` nicht lesen → Online-Update würde V1.6.2
   als „neuer“ anbieten und die eigene Version überschreiben. Mit `-alv` gleichrangig zu V1.6.2;
   angeboten wird erst V1.6.3. **Achtung:** Ein Online-Update auf V1.6.3 von Thomas entfernt die eigenen
@@ -64,7 +71,8 @@ Branch `feature/alv-backup-schlosszeit`, in `main` zusammengeführt.
 ## Offene Ideen
 
 - Verkaufszahlen je Fach im lesbaren Teil der Sicherung.
-- Beide Erweiterungen später als Pull Request an Zenutrix/Hanimat anbieten.
+- Beide Erweiterungen später als Pull Request an Zenutrix/Hanimat anbieten (bewusst schlank: keine fork-spezifischen
+  Optionen wie eigene Update-Quelle, damit alles ans Original weitergegeben werden kann).
 
 ## In V1.6.2 behoben (Abgleich 31.12.)
 

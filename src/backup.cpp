@@ -137,6 +137,110 @@ static bool printEntry(Out &out, nvs_handle_t h, const char* key, nvs_type_t typ
   return true;
 }
 
+static String euro(int cents) { String e = centsToEurStr(cents); e.replace('.', ','); return e + " \u20AC"; }
+
+/** @brief Lesbarer Teil: aktive Werte (auch Standardwerte, die nie gespeichert wurden). Beim Wiederherstellen ignoriert. */
+static void printReadable(Out &out, bool withSecrets) {
+  out.print(",\n  \"lesbar\": {\n    \"hinweis\": ");
+  out.printStr("Nur zur Ansicht. Wiederhergestellt wird aus dem Teil \"nvs\".");
+
+  out.print(",\n    \"muenzen\": {");
+  bool first = true;
+  for (int i = 1; i < 7; i++) {
+    if (pulseValues[i] <= 0) continue;
+    char k[16]; snprintf(k, sizeof(k), "%d Impulse", i);
+    out.print(first ? "\n      " : ",\n      "); first = false;
+    out.printStr(k); out.print(": "); out.printStr(euro(pulseValues[i]).c_str());
+  }
+  out.print(first ? "}" : "\n    }");
+
+  out.print(",\n    \"scheine\": {");
+  first = true;
+  for (int i = 1; i < 17; i++) {
+    if (billValues[i] <= 0) continue;
+    char k[16]; snprintf(k, sizeof(k), "%d Impulse", i);
+    out.print(first ? "\n      " : ",\n      "); first = false;
+    out.printStr(k); out.print(": "); out.printStr(euro(billValues[i] * 100).c_str());
+  }
+  out.print(first ? "}" : "\n    }");
+
+  out.print(",\n    \"faecher_anzahl\": "); out.printNum(activeSlots);
+  out.print(",\n    \"geldfach\": ");
+  if (cashSlotIndex >= 0) out.printNum(cashSlotIndex + 1); else out.printStr("keins");
+  out.print(",\n    \"faecher\": [");
+  for (int i = 0; i < activeSlots; i++) {
+    out.print(i ? ",\n      " : "\n      ");
+    out.print("{\"fach\": "); out.printNum(i + 1);
+    out.print(", \"preis\": "); out.printStr(euro(slotPriceCents[i]).c_str());
+    out.print(", \"voll\": "); out.print(slotAvailable[i] ? "true" : "false");
+    if (slotLocked[i])   out.print(", \"gesperrt\": true");
+    if (slotIsPickup[i]) out.print(", \"abholfach\": true");
+    out.print("}");
+  }
+  out.print(activeSlots ? "\n    ]" : "]");
+
+  out.print(",\n    \"einstellungen\": {");
+  for (size_t i = 0; i < SETTINGS_COUNT; i++) {
+    const SettingDef &d = SETTINGS[i];
+    out.print(i ? ",\n      " : "\n      ");
+    out.printStr(d.nvsKey); out.print(": ");
+    switch (d.type) {
+      case SetType::MS:      { String v = String(*(unsigned long*)d.value) + " ms"; out.printStr(v.c_str()); break; }
+      case SetType::SECONDS: { String v = String(*(unsigned long*)d.value / 1000UL) + " s"; out.printStr(v.c_str()); break; }
+      case SetType::EURO:    out.printStr(euro(*(int*)d.value).c_str()); break;
+      case SetType::INT:     out.printNum(*(int*)d.value); break;
+      case SetType::BOOL:    out.printStr(*(bool*)d.value ? "an" : "aus"); break;
+      case SetType::TEXT:
+        if (keyIn(d.nvsKey, BACKUP_SECRET_KEYS) && !withSecrets) out.printStr("(nicht gesichert)");
+        else out.printStr(((String*)d.value)->c_str());
+        break;
+    }
+  }
+  out.print("\n    }\n  }");
+}
+
+/** @brief Einstellungen, die nie gespeichert wurden (Standardwerte), mit ihrem aktiven Wert in "nvs" ergaenzen. */
+static int printMissingDefaults(Out &out, int count, bool withSecrets) {
+  preferences.begin(NVS_NAMESPACE, true);
+  for (size_t i = 0; i < SETTINGS_COUNT; i++) {
+    const SettingDef &d = SETTINGS[i];
+    if (preferences.isKey(d.nvsKey)) continue;
+    if (!withSecrets && keyIn(d.nvsKey, BACKUP_SECRET_KEYS)) continue;
+    out.print(count ? ",\n    " : "\n    ");
+    out.printStr(d.nvsKey);
+    switch (d.type) {
+      case SetType::MS:
+      case SetType::SECONDS: out.print(": [\"u32\", "); out.printUNum(*(unsigned long*)d.value); break;
+      case SetType::INT:
+      case SetType::EURO:    out.print(": [\"i32\", "); out.printNum(*(int*)d.value); break;
+      case SetType::BOOL:    out.print(": [\"u8\", ");  out.printNum(*(bool*)d.value ? 1 : 0); break;
+      case SetType::TEXT:    out.print(": [\"str\", "); out.printStr(((String*)d.value)->c_str()); break;
+    }
+    out.print("]");
+    count++;
+  }
+  // Impuls-Zuordnung: als Block wie in payment-config gespeichert (int32, little endian)
+  struct { const char* key; const int* vals; size_t n; } maps[] = {
+    { "coinPulses", pulseValues, 7 }, { "billPulses", billValues, 17 },
+  };
+  for (auto &m : maps) {
+    if (preferences.isKey(m.key)) continue;
+    out.print(count ? ",\n    " : "\n    ");
+    out.printStr(m.key); out.print(": [\"blob\", \"");
+    static const char HEX_DIGITS[] = "0123456789abcdef";
+    const uint8_t *b = (const uint8_t*)m.vals;
+    char two[3] = {0, 0, 0};
+    for (size_t j = 0; j < m.n * sizeof(int); j++) {
+      two[0] = HEX_DIGITS[b[j] >> 4]; two[1] = HEX_DIGITS[b[j] & 0x0F];
+      out.print(two);
+    }
+    out.print("\"]");
+    count++;
+  }
+  preferences.end();
+  return count;
+}
+
 void handleBackupDownload() {
   if (!requireAuth()) return;
   bool withSecrets = server.arg("secrets") == "1";
@@ -158,6 +262,7 @@ void handleBackupDownload() {
   out.print(",\n  \"firmware\": "); out.printStr(FIRMWARE_VERSION);
   out.print(",\n  \"hostname\": "); out.printStr(deviceHostname.c_str());
   out.print(",\n  \"secrets\": "); out.print(withSecrets ? "true" : "false");
+  printReadable(out, withSecrets);
   out.print(",\n  \"nvs\": {");
 
   int count = 0;
@@ -172,6 +277,7 @@ void handleBackupDownload() {
     feedWatchdog();
   }
   nvs_close(h);
+  count = printMissingDefaults(out, count, withSecrets);
   out.print("\n  }\n}\n");
   out.end();
   logEventf("Web: Einstellungen gesichert (%d Werte, Zugangsdaten %s).", count, withSecrets ? "mit" : "ohne");

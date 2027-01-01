@@ -26,6 +26,11 @@ Checkout → SUCCESSFUL 7 s inkl. Karte hinhalten. Abfrage sieht die Buchung sch
 SUCCESSFUL → der Automat reagiert jetzt innerhalb ~1 s; die restliche Zeit liegt bei Terminal/SumUp/Bank.
 Heap-Minimum 44 KB (vorher 37 KB). → Alltagstest.
 
+**Test alv4 (01.01. 21:54):** Checkout über vorgewärmte Verbindung: Kartentaste → „Checkout gestartet“ 0–1 s
+(vorher 3–7 s), Kartentaste → Fach offen 5–6 s. Vorwärmen 312 ms, Solo meldet „ONLINE, IDLE“.
+Offen: 1× „ABSTURZ Task-WDT“ um ca. 21:47–21:48, ohne Zahlung, ca. 1,5 min nach Auffüllen/Kassenstand im WebIF.
+Ursache unbekannt (System-Log geht beim Neustart verloren) – beobachten.
+
 ## Eigene Erweiterungen (V1.6.2-alv)
 
 Stand 01.01.2027 – am Automaten getestet: Sichern, lesbarer Teil, Dateiname mit Zeitstempel.

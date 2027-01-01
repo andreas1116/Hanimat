@@ -13,8 +13,13 @@
 #define MAX_LOG_LINE_LEN 160  // Zeichen pro Eintrag (inkl. Zeitstempel); 48 x 160 = 7,5 KB RAM
 
 // Fixes char-Array statt String-Array: kein Heap-Overhead, keine Fragmentierung
-static char logBuffer[MAX_LOG_LINES][MAX_LOG_LINE_LEN];
-static int  logIndex = 0;
+// alv: im .noinit-RAM - uebersteht Absturz/Watchdog/Software-Neustart (nicht den Stromausfall),
+// damit die Zeilen VOR einem Absturz lesbar bleiben. Kein zusaetzlicher RAM-Verbrauch.
+static __NOINIT_ATTR char     logBuffer[MAX_LOG_LINES][MAX_LOG_LINE_LEN];
+static __NOINIT_ATTR int      logIndex;
+static __NOINIT_ATTR uint32_t logMagic;
+static constexpr uint32_t LOG_MAGIC = 0x484C4F47; // "HLOG"
+static bool logKeptFromCrash = false;
 
 // Seit dem Netzwerk-Task schreiben zwei Tasks ins Log -> Ringpuffer und Ereignis-Datei schuetzen
 static SemaphoreHandle_t logMutex   = nullptr;
@@ -31,7 +36,20 @@ static QueueHandle_t eventQueue       = nullptr;
 static volatile bool fileWritesPaused = false;
 
 void logInit() {
-  memset(logBuffer, 0, sizeof(logBuffer));
+  esp_reset_reason_t r = esp_reset_reason();
+  bool softReset = r == ESP_RST_SW || r == ESP_RST_PANIC || r == ESP_RST_INT_WDT ||
+                   r == ESP_RST_TASK_WDT || r == ESP_RST_WDT;
+  if (softReset && logMagic == LOG_MAGIC && logIndex >= 0 && logIndex < MAX_LOG_LINES) {
+    // Inhalt vom letzten Lauf behalten - jede Zeile sicher abschliessen
+    for (int i = 0; i < MAX_LOG_LINES; i++) logBuffer[i][MAX_LOG_LINE_LEN - 1] = '\0';
+    logKeptFromCrash = r != ESP_RST_SW;
+    snprintf(logBuffer[logIndex], MAX_LOG_LINE_LEN, "----- Neustart - Zeilen darueber stammen vom Lauf davor -----");
+    logIndex = (logIndex + 1) % MAX_LOG_LINES;
+  } else {
+    memset(logBuffer, 0, sizeof(logBuffer));
+    logIndex = 0;
+    logMagic = LOG_MAGIC;
+  }
   if (!logMutex)   logMutex   = xSemaphoreCreateMutex();
   if (!eventMutex) eventMutex = xSemaphoreCreateMutex();
 }
@@ -86,6 +104,26 @@ void logForEachLine(void (*fn)(const char* line, void* ctx), void* ctx) {
     if (line[0] != '\0') fn(line, ctx);
   }
   free(copy);
+}
+
+/**
+ * @brief Nach einem Absturz: System-Log (inkl. der Zeilen davor) in CRASH_LOG_FILE sichern,
+ *        damit es auch einen spaeteren Stromausfall uebersteht. LittleFS muss gemountet sein. (alv)
+ */
+void logSaveCrashLog(const char* reason) {
+  if (!logKeptFromCrash) return;
+  logKeptFromCrash = false;
+  File f = LittleFS.open(CRASH_LOG_FILE, "w");
+  if (!f) { logMessage("Absturz-Log: Datei nicht schreibbar."); return; }
+  f.printf("HANIMAT Absturz-Log - Grund: %s\n", reason);
+  lock(logMutex);
+  for (int i = 0; i < MAX_LOG_LINES; i++) {
+    const char* line = logBuffer[(logIndex + i) % MAX_LOG_LINES];
+    if (line[0] != '\0') { f.print(line); f.print('\n'); }
+  }
+  unlock(logMutex);
+  f.close();
+  logEvent("Absturz-Log gesichert: System-Log vor dem Absturz unter /crashlog abrufbar.");
 }
 
 static void persistEventLine(const char* line);

@@ -10,6 +10,8 @@
  * @brief Haelt creditCents in [0, maxCreditCents + cardCreditCents] (Kartenzahlungen werden nie
  *        gekappt). Nach JEDER Aenderung von creditCents aufrufen.
  */
+/** @brief Verbindung zu SumUp bei der Fachwahl vorwaermen (alv). */
+void sumUpWarmup();
 void enforceCreditCap();
 /** @brief Zentrale Stelle fuer jede Guthaben-Erhoehung (Muenze, Schein, Karte, manuell). */
 void addCredit(int amountCents);

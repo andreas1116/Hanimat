@@ -285,12 +285,15 @@ bool unpairReader() {
      * @param batteryPct Akkustand in % oder -1, wenn SumUp keinen meldet
      * @return 1 = online, 0 = offline, -1 = Status nicht abfragbar (Netz, HTTP-Fehler, Format)
      */
-    int readerOnlineStatus(int &batteryPct) {
+    int readerOnlineStatus(int &batteryPct, WiFiClientSecure *keepClient = nullptr, HTTPClient *keepHttp = nullptr) {
         batteryPct = -1;
         if (apiKey.length() < 5 || merchantId.length() < 3 || readerId.length() < 5) return -1;
-        WiFiClientSecure client;
-        HTTPClient http;
+        WiFiClientSecure localClient;
+        HTTPClient localHttp;
+        WiFiClientSecure &client = keepClient ? *keepClient : localClient;
+        HTTPClient &http = keepHttp ? *keepHttp : localHttp;
         configureClient(client, http);
+        if (keepHttp) { http.setReuse(true); http.useHTTP10(false); } // alv: Verbindung bleibt offen
         String url = "https://api.sumup.com/v0.1/merchants/" + merchantId + "/readers/" + readerId + "/status";
         if (!http.begin(client, url)) { log("Terminal-Status: Verbindung fehlgeschlagen."); return -1; }
         http.addHeader("Authorization", "Bearer " + apiKey);
@@ -325,7 +328,8 @@ bool unpairReader() {
      * @brief Sendet den Zahlungsbefehl an die SumUp Cloud.
      * @param amountCents Zu zahlender Betrag in Cent (z.B. 510 = 5,10 EUR)
      */
-    bool startPayment(int amountCents, String &outId, int *outHttpCode = nullptr) {
+    bool startPayment(int amountCents, String &outId, int *outHttpCode = nullptr,
+                      WiFiClientSecure *keepClient = nullptr, HTTPClient *keepHttp = nullptr) {
         if (outHttpCode) *outHttpCode = 0;
         // Pflichtfelder prüfen — leere merchantId erzeugt URL ".../merchants//readers/..." → 404
         if (apiKey.length() < 5 || merchantId.length() < 3 || readerId.length() < 5) {
@@ -335,9 +339,12 @@ bool unpairReader() {
                 " rid=" + String(readerId.length()));
             return false;
         }
-        WiFiClientSecure client;
-        HTTPClient http;
+        WiFiClientSecure localClient;
+        HTTPClient localHttp;
+        WiFiClientSecure &client = keepClient ? *keepClient : localClient;
+        HTTPClient &http = keepHttp ? *keepHttp : localHttp;
         configureClient(client, http);
+        if (keepHttp) { http.setReuse(true); http.useHTTP10(false); } // alv: vorgewaermte Verbindung nutzen
         String url = "https://api.sumup.com/v0.1/merchants/" + merchantId + "/readers/" + readerId + "/checkout";
 
         // Diagnose-Log: zeigt die exakte URL und die ersten Zeichen des API-Keys

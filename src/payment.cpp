@@ -4,6 +4,7 @@
 #include "payment.h"
 #include "service.h"
 #include <LittleFS.h>
+#include <WiFi.h>
 #include "state.h"
 #include "settings.h"
 #include "log.h"
@@ -813,7 +814,7 @@ void processBillAcceptorPulses() {
 // =================================================================
 enum class SumUpPhase : uint8_t { IDLE, STARTING, WAITING, CANCELLING };
 // ORPHAN_*: Auftraege einer Zahlung, die wegen eines haengenden Netzwerk-Tasks schon abgebrochen wurde
-enum class SumUpJob   : uint8_t { NONE, START, POLL, CANCEL, LATE, ORPHAN_START, ORPHAN_CANCEL };
+enum class SumUpJob   : uint8_t { NONE, START, POLL, CANCEL, LATE, ORPHAN_START, ORPHAN_CANCEL, WARMUP };
 
 static SumUpPhase sumUpPhase          = SumUpPhase::IDLE;
 static SumUpJob   sumUpJobInFlight    = SumUpJob::NONE;
@@ -1445,9 +1446,24 @@ static void handleSumUpResult(const SumUpResult &r) {
     case SumUpJob::ORPHAN_CANCEL: // eine Zahlung findet die Nachkontrolle
       return;
 
+    case SumUpJob::WARMUP: // nur Verbindungsaufbau, kein Ergebnis auszuwerten
     case SumUpJob::NONE:
       return;
   }
+}
+
+/**
+ * @brief Verbindung zu SumUp schon bei der Fachwahl aufbauen (alv): drueckt der Kunde danach
+ *        die Kartentaste, geht der Checkout ohne TLS-Handshake sofort raus.
+ */
+void sumUpWarmup() {
+  static unsigned long lastWarm = 0;
+  static bool warmedOnce = false;
+  if (!sumupEnabled || isSumUpTransactionActive || netSumUpBusy() || WiFi.status() != WL_CONNECTED) return;
+  if (warmedOnce && millis() - lastWarm < 20000) return; // die Verbindung ist noch offen
+  if (!sumUpSubmit(SumUpOp::WARMUP, SumUpJob::WARMUP, 0, "")) return;
+  lastWarm   = millis();
+  warmedOnce = true;
 }
 
 /**

@@ -957,7 +957,8 @@ static bool sumUpCreditJournalBegin(const char* txId, int afterCents) {
   j.beforeCents = lastCreditSavedCents;
   j.afterCents  = afterCents;
   preferences.begin(NVS_NAMESPACE, false);
-  bool ok = preferences.putBytes(SUMUP_NVS_CRED, &j, sizeof(j)) == sizeof(j);
+  // CheckedPreferences::putBytes() liefert 1/0 (nicht die Byte-Anzahl) - daher > 0 wie ueberall sonst
+  bool ok = preferences.putBytes(SUMUP_NVS_CRED, &j, sizeof(j)) > 0;
   preferences.end();
   if (!ok) logEvent("SumUp: FEHLER - Gutschrift konnte nicht im NVS vorgemerkt werden.");
   else     sumUpJournalPending = true;

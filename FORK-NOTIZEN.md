@@ -51,6 +51,12 @@ Branch `feature/alv-backup-schlosszeit`, in `main` zusammengeführt.
   Start mit dem gespeicherten Stand verglichen (`src/settings.cpp`, `loadSettings()`).
 - **Häkchen „Zugangsdaten mitsichern“** im üblichen `check-row`-Stil ausgerichtet.
 
+- **SumUp-Gutschrift-Journal** (Fehler in V1.6.2): `payment.cpp` prüfte `putBytes(...) == sizeof(j)`,
+  `CheckedPreferences` liefert aber 1/0 → bei jeder Kartenzahlung „FEHLER - Gutschrift konnte nicht im NVS
+  vorgemerkt werden“, Journal wurde geschrieben, aber nie gelöscht → nach Neustart mögliche doppelte Gutschrift
+  der letzten Kartenzahlung (wenn das Guthaben gerade dem Stand davor entspricht). Fix: `> 0`.
+  Status: eingebaut, Test am Automaten offen; PR an Thomas danach.
+
 ### 4. Version
 
 - Firmware `V1.6.2-alv`, WebIF `V1.6.2-alv3`.

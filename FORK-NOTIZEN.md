@@ -20,6 +20,11 @@ Jede Version steht im Installer in der Auswahlliste und unter `installer/firmwar
 
 Ab V1.6.2-alv2 bekommt jede Firmware-Änderung eine eigene Nummer (alv3, alv4 …).
 
+**Test alv3 (01.01. 20:54):** 3 Kartenzahlungen mit Telegram, alle ok, keine Fehler. Checkout-Start 3–7 s (SumUp),
+Checkout → SUCCESSFUL 7 s inkl. Karte hinhalten. Abfrage sieht die Buchung schon als PENDING und 3 s später
+SUCCESSFUL → der Automat reagiert jetzt innerhalb ~1 s; die restliche Zeit liegt bei Terminal/SumUp/Bank.
+Heap-Minimum 44 KB (vorher 37 KB). → Alltagstest.
+
 ## Eigene Erweiterungen (V1.6.2-alv)
 
 Stand 01.01.2027 – am Automaten getestet: Sichern, lesbarer Teil, Dateiname mit Zeitstempel.

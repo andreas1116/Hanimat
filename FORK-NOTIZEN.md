@@ -18,6 +18,7 @@ Jede Version steht im Installer in der Auswahlliste und unter `installer/firmwar
 | **V1.6.2-alv2** | – | 01.01. | SumUp stabiler: Statusabfrage 10 statt 25 Buchungen, Lesen mit Pausen und Zeitlimit (kein Watchdog-Absturz), TLS-Handshake 15 s, kein Status-Ping während Kartenzahlung | firmware |
 | **V1.6.2-alv3** | – | 01.01. | Kartenzahlung schneller erkannt: offen gehaltene Verbindung (kein TLS-Handshake je Abfrage), Abfrage jede Sekunde, 5 Buchungen; Anzeige erst „Terminal wird vorbereitet ...“, dann „Jetzt Karte oder Handy ans Terminal halten“ | firmware |
 | **V1.6.2-alv4** | – | 01.01. | Verbindung zu SumUp schon bei der Fachwahl aufbauen (Terminal-Status abfragen, 45 s offen halten); Checkout über diese Verbindung, bei toter Verbindung sofort neu; Telegram/Status-Ping warten solange | firmware |
+| **V1.6.2-alv5** | – | 01.01. | System-Log übersteht Absturz/Watchdog/Software-Neustart (im .noinit-RAM, kein Mehrverbrauch); nach einem Absturz wird es in `/crashlog.txt` gesichert, abrufbar unter `http://hanimat.local/crashlog` | firmware |
 
 Ab V1.6.2-alv2 bekommt jede Firmware-Änderung eine eigene Nummer (alv3, alv4 …).
 

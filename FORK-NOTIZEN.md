@@ -2,13 +2,69 @@
 
 Fork-Stand: **V1.6.2-alv** = V1.6.2 von Zenutrix/Hanimat + eigene Erweiterungen + Web-Installer (`installer/`).
 
-## Eigene Erweiterungen (V1.6.2-alv, in Erprobung)
+Inhalt: eigene Erweiterungen · Fork & Installer · in V1.6.2 behobene Punkte · Update-Fehler V1.5.3 · Scheinprüfer-Einstellung.
 
-- **Einstellungen sichern/wiederherstellen** (Seite Update): kompletter NVS-Namensraum als JSON-Datei,
-  optional mit Zugangsdaten; ohne Guthaben, Kassenstand, Update-Stand, Zähler. `src/backup.cpp`.
-- **Anzeigedauer Ausgabe** getrennt von der Relais-Ausgabezeit (Seite Zeiten): Schloss bekommt nur kurz Strom,
-  Display zeigt „Fach offen“ länger. Einstellung `disp_show_time`, mind. so lang wie die Relaiszeit.
-- Version mit Bindestrich (`-alv`), sonst hält die Update-Prüfung sie für unlesbar und bietet V1.6.2 als „neuer“ an.
+## Eigene Erweiterungen (V1.6.2-alv)
+
+Stand 01.01.2027 – am Automaten getestet: Sichern, lesbarer Teil, Dateiname mit Zeitstempel.
+Branch `feature/alv-backup-schlosszeit`, in `main` zusammengeführt.
+
+### 1. Einstellungen sichern / wiederherstellen (Seite „Update“)
+
+- **Herunterladen:** Datei `hanimat-einstellungen-<name>-JJJJMMTTHHMM.json` (Zeitstempel = PC-Uhr).
+- **Haken „Zugangsdaten mitsichern“** (vorab an): Admin-Passwort, SumUp-API-Key, Telegram-Token, WLAN-Passwort,
+  Service-PIN, WireGuard-Schlüssel. Ohne Haken fehlen diese in der Datei.
+- **Nie gesichert:** Guthaben, Kassenstand, Update-Stand (`fwVerNvs`, `fsFwVer`), Absturzzähler, interne Marker.
+- **Aufbau der Datei:**
+  - `lesbar` – nur zur Ansicht: Münz-/Schein-Impulse in €, Fächer (Preis, voll, gesperrt, Abholfach), Geldfach,
+    alle Einstellungen mit Einheit.
+  - `nvs` – daraus wird wiederhergestellt: alle Einträge des NVS-Namensraums `hanimat` als `"key": ["typ", wert]`
+    (Blobs als Hex). Nie gespeicherte Standardwerte (z. B. `coinPulses`, `billPulses`, Telegram) werden mit ihrem
+    aktiven Wert ergänzt → nach dem Wiederherstellen ist alles wie beim Sichern.
+- **Wiederherstellen:** Datei wählen → Rückfrage (Name, Version der Sicherung) → Werte schreiben → Neustart.
+  Beim Start prüft `loadSettings()` wie immer alle Werte; ungültige werden durch Standardwerte ersetzt.
+  Gesperrt während Kauf, Kartenzahlung und Update.
+- **Technik:** `src/backup.cpp`, `src/backup.h`; Routen `GET /api/backup[?secrets=1]`,
+  `POST /api/restore` (JSON im Body) in `src/web.cpp`; Oberfläche in `data/index.html`, `data/app.js`
+  (`backupDownload()`, `backupRestore()`).
+
+### 2. Schloss-Öffnungszeit getrennt von der Anzeige (Seite „Zeiten“)
+
+- **Relais Ausgabezeit** (`disp_time`): wie lange das Relais (Schloss/Motor) Strom bekommt. Bereich 500–30000 ms.
+- **Anzeigedauer Ausgabe** (neu, `disp_show_time`, NVS `dispShowTime`): wie lange „Fach offen“ mit Balken
+  auf dem Display steht. Bereich 1000–30000 ms, Standard 5000 ms. Ist sie kürzer als die Relaiszeit, gilt die Relaiszeit.
+- Ablauf: Relais aus nach der Relaiszeit (`relayReleased`), Ausgabe-Bildschirm endet nach
+  `dispenseShowTimeMs()` = max(Anzeigedauer, Relaiszeit). Der Fortschrittsbalken läuft über die Anzeigedauer.
+- Service-Menü, Geldfach öffnen und Relais-Test nutzen weiter nur die Relaiszeit.
+- **Technik:** `src/config.h` (Bereich, Feld `relayReleased`), `src/state.*` (`DISPENSE_DISPLAY_TIME`,
+  `dispenseShowTimeMs()`), `src/settings.cpp` (Tabellenzeile), `src/payment.cpp` (Ablauf),
+  `src/display.cpp` (Balken), `data/index.html`, `data/app.js`.
+- Eingestellt am Automaten: Relaiszeit 500 ms, Anzeigedauer 5000 ms.
+
+### 3. Version
+
+- Firmware `V1.6.2-alv`, WebIF `V1.6.2-alv2`.
+- Bindestrich nötig: `V1.6.2alv` kann `parseVersionParts()` nicht lesen → Online-Update würde V1.6.2
+  als „neuer“ anbieten und die eigene Version überschreiben. Mit `-alv` gleichrangig zu V1.6.2;
+  angeboten wird erst V1.6.3. **Achtung:** Ein Online-Update auf V1.6.3 von Thomas entfernt die eigenen
+  Erweiterungen – vorher Fork aktualisieren und neu bauen.
+
+## Fork & Installer – was gemacht wurde
+
+- **Fork-Stand:** Quellcode von Zenutrix/Hanimat V1.6.2 (`bafb3c4`) vollständig übernommen (als Merge, damit
+  künftige Releases leichter einfließen). Die frühere eigene mDNS-Version (V1.5.3-mdns) ist ersetzt,
+  V1.6.2 bringt `hanimat.local` selbst mit; alter Stand im Branch `feature/mdns-hanimat-local`.
+- **Web-Installer** https://andreas1116.github.io/Hanimat/ (Ordner `installer/`, Workflow
+  `.github/workflows/installer.yml`): baut bei jedem Push auf `main`, täglich und per Hand; Version wird ab V1.6.x
+  aus `src/config.h` gelesen; „Aktuell“ = höchste Versionsnummer, bei Gleichstand der neueste Build.
+  Verfügbar: V1.6.2-alv, V1.6.2 (original), V1.5.3-mdns.
+- **Vorsicht beim Flashen:** „Gerät löschen?“ mit **Nein** beantworten, sonst sind alle Einstellungen weg
+  (ist am 31.12. passiert → jetzt per Sicherungsdatei abgesichert).
+
+## Offene Ideen
+
+- Verkaufszahlen je Fach im lesbaren Teil der Sicherung.
+- Beide Erweiterungen später als Pull Request an Zenutrix/Hanimat anbieten.
 
 ## In V1.6.2 behoben (Abgleich 31.12.)
 

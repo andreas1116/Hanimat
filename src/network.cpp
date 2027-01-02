@@ -13,6 +13,7 @@
 #include "state.h"
 #include "log.h"
 #include "util.h"
+#include "crashtrace.h"
 
 static const int      TG_QUEUE_LEN        = 6;
 static const size_t   TG_MAX_TEXT         = 480;
@@ -220,6 +221,7 @@ static void netTaskMain(void*) {
     if (xQueueReceive(sumUpReqQueue, &req, 0) == pdTRUE) {
       SumUpResult res = {};
       res.op = req.op;
+      traceNet(req.op == SumUpOp::WARMUP ? TN_WARMUP : TN_SUMUP, (uint8_t)req.op);
       xSemaphoreTake(sumUpMutex, portMAX_DELAY);
       // Auftraege mit eigener Verbindung: die offene vorher schliessen - nie zwei TLS-Verbindungen gleichzeitig (Speicher)
       if ((req.op == SumUpOp::STATUS || req.op == SumUpOp::CANCEL_AND_STATUS) && fastOpen) { fastClient.stop(); fastOpen = false; }
@@ -286,7 +288,11 @@ static void netTaskMain(void*) {
     }
 
     // Zahlung vorbei bzw. Vorwaermzeit um: offene Verbindung freigeben (alv)
-    if (fastOpen && !isSumUpTransactionActive && (long)(millis() - warmUntil) >= 0) { fastClient.stop(); fastOpen = false; }
+    if (fastOpen && !isSumUpTransactionActive && (long)(millis() - warmUntil) >= 0) {
+      traceNet(TN_WARM_CLOSE);
+      fastClient.stop();
+      fastOpen = false;
+    }
 
     // --- Telegram (nicht waehrend einer Kartenzahlung: ein Versand kann Sekunden dauern) ---
     if (!telegramEnabled) {
@@ -322,6 +328,7 @@ static void netTaskMain(void*) {
         xSemaphoreGive(cfgMutex);
 
         logMem("Telegram: Versand startet");
+        traceNet(TN_TELEGRAM);
         bool sent = bot.sendMessage(chatId, msg.text, "");
         lastSend = millis();
         netBeat  = lastSend;
@@ -350,10 +357,11 @@ static void netTaskMain(void*) {
     if (pingDue && !isSumUpTransactionActive && !fastOpen) { // alv: nicht waehrend einer Kartenzahlung (Speicher/Netz fuer SumUp)
       lastPing = millis();
       firstPingDone = true;
-      if (statusEnabled && isOnline()) { logMem("Status: Ping startet"); sendStatusPing(); }
+      if (statusEnabled && isOnline()) { logMem("Status: Ping startet"); traceNet(TN_PING); sendStatusPing(); }
     }
 
     // Auf neue Auftraege warten (SumUp/Telegram wecken den Task sofort), sonst max. 200 ms
+    traceNet(TN_WAIT);
     ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(200));
   }
 }

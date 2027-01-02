@@ -22,6 +22,7 @@ Jede Version steht im Installer in der Auswahlliste und unter `installer/firmwar
 | **V1.6.2-alv6** | – | 02.01. | Vorwärmen: Namensauflösung und Verbindung einzeln gemessen, bei Fehler genaue Ursache + WLAN-Stärke + Speicher im Log, ein 2. Versuch | firmware |
 | **V1.6.2-alv7** | – | 02.01. | Speicher-Diagnose: vor Vorwärmen, Telegram-Versand und Status-Ping steht der nutzbare RAM im Log (zeigt im Absturz-Log, was zuletzt lief); Heap-Zeile mit „8-Bit“-RAM | firmware |
 | **V1.6.2-alv8** | – | 02.01. | Wegmarken: Hauptschleife und Netz-Task merken laufend, wo sie gerade sind; nach einem Absturz steht im Ereignis-Log „Absturz-Analyse: …“ (wer wo hing) | firmware |
+| **V1.6.2-alv9** | – | 02.01. | SumUp-Verbindung nach der Zahlung sofort schließen (nicht erst nach 45 s); Web-Interface stellt Anfragen zurück, solange der Speicher während SumUp knapp ist (unter 30 KB) – verhindert den Watchdog-Absturz | firmware |
 
 Ab V1.6.2-alv2 bekommt jede Firmware-Änderung eine eigene Nummer (alv3, alv4 …).
 
@@ -39,6 +40,12 @@ Ursache unbekannt (System-Log geht beim Neustart verloren) – beobachten.
 → beim Aufbau der verschlüsselten Verbindung fehlt Arbeitsspeicher (obwohl ca. 100 KB „frei“ angezeigt).
 Das ist vermutlich auch die Ursache der früheren `HTTP -1`. Danach 1× Absturz (Task-WDT) ca. 30 s nach
 der Zahlung, ohne Log-Zeile davor → alv7 schreibt vor jeder Verbindung den Speicherstand ins Log.
+
+**Ursache der Abstürze gefunden (alv8, 02.01. 19:11):** „Absturz-Analyse: Loop „Web-Interface“ vor 29854 ms,
+Netz „wartet““ → nicht SumUp hing, sondern das **Web-Interface**. Nach zwei Zahlungen war die Verbindung zu
+SumUp noch offen, nutzbarer Speicher nur **25 KB**. Eine Antwort ans Web-Interface (Browser war offen) konnte
+nicht gesendet werden; jeder Sendeversuch wartet bis 10 s → Hauptschleife 30 s blockiert → Watchdog-Neustart.
+Passt auch zu den früheren Abstürzen (Web-Interface war jedes Mal offen). → alv9.
 
 **Befund alv7 (02.01. 18:51–18:54):** 2 Abstürze kurz hintereinander.
 1) Vorwärmen: 1. Versuch „BIGNUM - Memory allocation failed“ bei 67 KB nutzbarem RAM (größter Block 33 KB),

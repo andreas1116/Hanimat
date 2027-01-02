@@ -43,6 +43,11 @@ Ursache unbekannt (System-Log geht beim Neustart verloren) – beobachten.
 Das ist vermutlich auch die Ursache der früheren `HTTP -1`. Danach 1× Absturz (Task-WDT) ca. 30 s nach
 der Zahlung, ohne Log-Zeile davor → alv7 schreibt vor jeder Verbindung den Speicherstand ins Log.
 
+**Test alv11 (02.01. 20:14–20:17):** kein Absturz, kein BIGNUM. Abbruch mit * → Verbindung wird geschlossen
+(„keine Auswahl mehr“). Vorwärmen auch direkt nach einer Zahlung. Kartentaste → Fach offen 8–9 s
+(Kunde drückte die Kartentaste 1 s nach der Fachwahl, Vorwärmen dauert 3–3,5 s). 1× `HTTP -1` bei der
+Terminal-Abfrage beim Vorwärmen, ohne Folgen. → **Kandidat für den Alltagstest.**
+
 **Test alv10 (02.01. 20:00–20:04):** kein Absturz, kein BIGNUM, kein `HTTP -1`. Kartentaste → Fach offen
 5–8 s. Auffällig: nach Abbruch mit * blieb die Verbindung 45 s offen, Web-Interface wartete so lange;
 Fach 23 direkt nach einer Zahlung ohne Vorwärmen (20-s-Sperre). → alv11.

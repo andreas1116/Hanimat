@@ -154,6 +154,34 @@ static void sendStatusPing() {
   }
 }
 
+/**
+ * @brief Verbindung zu SumUp aufbauen und jeden Schritt messen (alv): Namensaufloesung (DNS),
+ *        dann TCP + TLS. diag bekommt eine Zeile fuer das Log - auch, woran es scheitert.
+ */
+static bool sumUpWarmConnect(WiFiClientSecure &c, char *diag, size_t n) {
+  static const char *HOST = "api.sumup.com";
+  c.setInsecure();
+  c.setHandshakeTimeout(15);
+  IPAddress ip;
+  unsigned long t = millis();
+  if (!WiFi.hostByName(HOST, ip)) {
+    snprintf(diag, n, "Namensaufloesung (DNS) fehlgeschlagen nach %lu ms", millis() - t);
+    return false;
+  }
+  unsigned long tDns = millis() - t;
+  t = millis();
+  if (!c.connect(ip, 443, HOST, nullptr, nullptr, nullptr)) {
+    char err[64] = "";
+    int code = c.lastError(err, sizeof(err));
+    snprintf(diag, n, "DNS ok (%lu ms, %s), Verbindung fehlgeschlagen nach %lu ms: %s",
+             tDns, ip.toString().c_str(), millis() - t,
+             code == -1 ? "TCP-Verbindung/Zeitlimit" : (err[0] ? err : "unbekannt"));
+    return false;
+  }
+  snprintf(diag, n, "DNS %lu ms, Verbindung %lu ms", tDns, millis() - t);
+  return true;
+}
+
 static void netTaskMain(void*) {
   WiFiClientSecure client;
   client.setInsecure(); // Telegram rotiert Intermediate-CAs regelmaessig - Pinning wuerde brechen
@@ -186,10 +214,29 @@ static void netTaskMain(void*) {
       if ((req.op == SumUpOp::STATUS || req.op == SumUpOp::CANCEL_AND_STATUS) && fastOpen) { fastClient.stop(); fastOpen = false; }
       if (req.op == SumUpOp::WARMUP) {
         // alv: beim Tastendruck schon die Verbindung zu SumUp aufbauen (TLS-Handshake vorziehen)
+        // alv6: Schritte einzeln messen und bei Fehler genau loggen, einmal wiederholen
         unsigned long t0 = millis();
-        int battery = -1;
-        sumUp.readerOnlineStatus(battery, &fastClient, &fastHttp);
+        char diag[140];
+        bool ok = fastClient.connected();
+        if (!ok) {
+          ok = sumUpWarmConnect(fastClient, diag, sizeof(diag));
+          if (!ok) {
+            logf("SumUp: Vorwaermen fehlgeschlagen - %s (WLAN %d dBm, Heap %u, Block %u).", diag,
+                 (int)WiFi.RSSI(), (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
+            fastClient.stop();
+            vTaskDelay(pdMS_TO_TICKS(300));
+            ok = sumUpWarmConnect(fastClient, diag, sizeof(diag));
+            logf("SumUp: Vorwaermen 2. Versuch %s - %s.", ok ? "ok" : "fehlgeschlagen", diag);
+          } else {
+            logf("SumUp: Vorwaermen - %s.", diag);
+          }
+        }
+        if (ok) {
+          int battery = -1;
+          sumUp.readerOnlineStatus(battery, &fastClient, &fastHttp); // nutzt die eben aufgebaute Verbindung
+        }
         fastOpen  = fastClient.connected();
+        if (!fastOpen) fastClient.stop();
         warmUntil = millis() + WARM_KEEP_MS;
         logf("SumUp: Verbindung vorgewaermt (%lu ms)%s.", millis() - t0, fastOpen ? "" : " - nicht offen gehalten");
         res.ok = fastOpen;

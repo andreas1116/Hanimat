@@ -7,7 +7,7 @@
 #include "logic.h" // PaymentMethod + reine Rechenlogik
 
 // --- Firmware-Version ---
-constexpr const char* FIRMWARE_VERSION = "V1.6.2-alv6";
+constexpr const char* FIRMWARE_VERSION = "V1.6.2-alv7";
 constexpr const char* FS_VERSION       = "V1.6.2-alv3";
 
 // --- Netzwerkname (WLAN-Hostname und mDNS "<name>.local"), im Webif aenderbar ---

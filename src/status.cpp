@@ -1,6 +1,7 @@
 // =================================================================
 //  UEBERWACHUNG (siehe status.h)
 // =================================================================
+#include <esp_heap_caps.h>
 #include "status.h"
 #include "util.h"
 #include <nvs.h>
@@ -97,7 +98,8 @@ void checkHeapMonitor() {
 
   uint32_t freeHeap = ESP.getFreeHeap();
   uint32_t maxBlock = ESP.getMaxAllocHeap();
-  logf("Heap: %u B frei (Min: %u, groesster Block: %u)", freeHeap, ESP.getMinFreeHeap(), maxBlock);
+  logf("Heap: %u B frei (Min: %u, groesster Block: %u, 8-Bit: %u)", freeHeap, ESP.getMinFreeHeap(), maxBlock,
+       (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)); // alv7: was TLS nutzen kann
 
   // LVGL hat einen eigenen, fest reservierten Speicher (LV_MEM_SIZE in include/lv_conf.h)
   static bool lvglWarnSent = false;

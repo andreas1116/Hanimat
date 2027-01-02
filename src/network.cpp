@@ -6,6 +6,7 @@
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <UniversalTelegramBot.h>
+#include <esp_heap_caps.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/queue.h>
 #include <freertos/semphr.h>
@@ -155,6 +156,16 @@ static void sendStatusPing() {
 }
 
 /**
+ * @brief Speicher-Stand ins System-Log (alv7): was TLS wirklich bekommen kann (8-Bit-faehiger
+ *        interner RAM), nicht nur die Summe. So zeigt das Absturz-Log, was zuletzt lief.
+ */
+static void logMem(const char *what) {
+  const uint32_t caps = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+  logf("%s (RAM %u, Block %u, WLAN %d dBm)", what, (unsigned)heap_caps_get_free_size(caps),
+       (unsigned)heap_caps_get_largest_free_block(caps), (int)WiFi.RSSI());
+}
+
+/**
  * @brief Verbindung zu SumUp aufbauen und jeden Schritt messen (alv): Namensaufloesung (DNS),
  *        dann TCP + TLS. diag bekommt eine Zeile fuer das Log - auch, woran es scheitert.
  */
@@ -173,8 +184,8 @@ static bool sumUpWarmConnect(WiFiClientSecure &c, char *diag, size_t n) {
   if (!c.connect(ip, 443, HOST, nullptr, nullptr, nullptr)) {
     char err[64] = "";
     int code = c.lastError(err, sizeof(err));
-    snprintf(diag, n, "DNS ok (%lu ms, %s), Verbindung fehlgeschlagen nach %lu ms: %s",
-             tDns, ip.toString().c_str(), millis() - t,
+    snprintf(diag, n, "DNS %lu ms, TLS-Fehler nach %lu ms: %s",
+             tDns, millis() - t,
              code == -1 ? "TCP-Verbindung/Zeitlimit" : (err[0] ? err : "unbekannt"));
     return false;
   }
@@ -219,10 +230,11 @@ static void netTaskMain(void*) {
         char diag[140];
         bool ok = fastClient.connected();
         if (!ok) {
+          logMem("SumUp: Vorwaermen startet");
           ok = sumUpWarmConnect(fastClient, diag, sizeof(diag));
           if (!ok) {
-            logf("SumUp: Vorwaermen fehlgeschlagen - %s (WLAN %d dBm, Heap %u, Block %u).", diag,
-                 (int)WiFi.RSSI(), (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
+            logf("SumUp: Vorwaermen fehlgeschlagen - %s", diag);
+            logMem("SumUp: Speicher nach Fehler");
             fastClient.stop();
             vTaskDelay(pdMS_TO_TICKS(300));
             ok = sumUpWarmConnect(fastClient, diag, sizeof(diag));
@@ -309,6 +321,7 @@ static void netTaskMain(void*) {
         strlcpy(chatId, tgChatId, sizeof(chatId));
         xSemaphoreGive(cfgMutex);
 
+        logMem("Telegram: Versand startet");
         bool sent = bot.sendMessage(chatId, msg.text, "");
         lastSend = millis();
         netBeat  = lastSend;
@@ -337,7 +350,7 @@ static void netTaskMain(void*) {
     if (pingDue && !isSumUpTransactionActive && !fastOpen) { // alv: nicht waehrend einer Kartenzahlung (Speicher/Netz fuer SumUp)
       lastPing = millis();
       firstPingDone = true;
-      if (statusEnabled && isOnline()) sendStatusPing();
+      if (statusEnabled && isOnline()) { logMem("Status: Ping startet"); sendStatusPing(); }
     }
 
     // Auf neue Auftraege warten (SumUp/Telegram wecken den Task sofort), sonst max. 200 ms

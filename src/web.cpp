@@ -2,6 +2,7 @@
 //  WEBOBERFLAECHE: Routen, Anmeldung, Formular-Handler, JSON-API (siehe web.h)
 //  Updates (online, Datei-Upload) stehen in web_update.cpp.
 // =================================================================
+#include <esp_heap_caps.h>
 #include "web.h"
 #include "backup.h"
 #include <LittleFS.h>
@@ -321,7 +322,19 @@ static unsigned long registerPasswordFailure(const char* where) {
 }
 
 void webLoop() {
-  server.handleClient();
+  // alv9: Ist der Speicher wegen einer SumUp-Verbindung knapp, Anfragen kurz liegen lassen (der Browser
+  // wartet). Sonst haengt eine Antwort bis zu 10 s je Schreibversuch und blockiert den Automaten -> Watchdog.
+  static const uint32_t WEB_MIN_RAM = 30000;
+  static unsigned long lastHoldLog = 0;
+  uint32_t ram = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  if ((isSumUpTransactionActive || netSumUpConnOpen()) && ram < WEB_MIN_RAM) {
+    if (millis() - lastHoldLog > 10000) {
+      lastHoldLog = millis();
+      logf("Web: Anfragen warten - Speicher knapp waehrend SumUp (RAM %u).", (unsigned)ram);
+    }
+  } else {
+    server.handleClient();
+  }
   if (activeSessionToken.length() > 0 && millis() - lastActivityTimeWeb > WEB_TIMEOUT) {
     activeSessionToken = "";
     activeSessionIp    = 0;

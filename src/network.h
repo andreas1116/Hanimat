@@ -50,6 +50,8 @@ bool netSumUpSubmit(SumUpOp op, int amountCents, const String& txId);
 bool netSumUpTakeResult(SumUpResult& out);
 /** @brief true, solange ein Auftrag abgegeben, aber das Ergebnis noch nicht abgeholt ist. */
 bool netSumUpBusy();
+/** @brief Haelt der Netzwerk-Task gerade eine SumUp-Verbindung offen? (alv9) */
+bool netSumUpConnOpen();
 /**
  * @brief Exklusiver Zugriff auf das sumUp-Objekt fuer direkte Aufrufe ausserhalb des Tasks
  *        (Webif: Koppeln, Pruefen, Einstellungen). Kann dauern, bis ein laufender Aufruf fertig ist.

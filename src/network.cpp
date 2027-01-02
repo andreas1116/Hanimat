@@ -293,11 +293,15 @@ static void netTaskMain(void*) {
     }
 
     // Zahlung vorbei bzw. Vorwaermzeit um: offene Verbindung freigeben (alv)
-    if (fastOpen && !isSumUpTransactionActive && (usedForPayment || (long)(millis() - warmUntil) >= 0)) {
+    // alv11: auch schliessen, sobald kein Fach mehr gewaehlt ist (Abbruch mit * oder Zeitablauf)
+    bool noSlot = selectedSlot < 0;
+    if (fastOpen && !isSumUpTransactionActive && (usedForPayment || noSlot || (long)(millis() - warmUntil) >= 0)) {
       traceNet(TN_WARM_CLOSE);
       fastClient.stop();
       fastOpen = false;
-      logMem(usedForPayment ? "SumUp: Verbindung nach Zahlung geschlossen" : "SumUp: Vorgewaermte Verbindung geschlossen");
+      logMem(usedForPayment ? "SumUp: Verbindung nach Zahlung geschlossen"
+             : noSlot       ? "SumUp: Verbindung geschlossen, keine Auswahl mehr"
+                            : "SumUp: Vorgewaermte Verbindung geschlossen");
     }
     if (!isSumUpTransactionActive) usedForPayment = false;
     fastOpenPublic = fastOpen;

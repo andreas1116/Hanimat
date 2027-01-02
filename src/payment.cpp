@@ -1460,7 +1460,8 @@ void sumUpWarmup() {
   static unsigned long lastWarm = 0;
   static bool warmedOnce = false;
   if (!sumupEnabled || isSumUpTransactionActive || netSumUpBusy() || WiFi.status() != WL_CONNECTED) return;
-  if (warmedOnce && millis() - lastWarm < 20000) return; // die Verbindung ist noch offen
+  if (netSumUpConnOpen()) return;                         // Verbindung steht schon (alv11)
+  if (warmedOnce && millis() - lastWarm < 5000) return;   // nach einem Fehlschlag nicht gleich wieder
   if (!sumUpSubmit(SumUpOp::WARMUP, SumUpJob::WARMUP, 0, "")) return;
   lastWarm   = millis();
   warmedOnce = true;

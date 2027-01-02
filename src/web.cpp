@@ -324,13 +324,15 @@ static unsigned long registerPasswordFailure(const char* where) {
 void webLoop() {
   // alv9: Ist der Speicher wegen einer SumUp-Verbindung knapp, Anfragen kurz liegen lassen (der Browser
   // wartet). Sonst haengt eine Antwort bis zu 10 s je Schreibversuch und blockiert den Automaten -> Watchdog.
-  static const uint32_t WEB_MIN_RAM = 30000;
+  // alv10: waehrend ein SumUp-Auftrag laeuft (TLS-Aufbau/Abfrage) immer warten - der Verbindungsaufbau
+  // braucht in der Spitze fast den ganzen freien Speicher ("BIGNUM - Memory allocation failed").
+  static const uint32_t WEB_MIN_RAM = 40000;
   static unsigned long lastHoldLog = 0;
   uint32_t ram = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
-  if ((isSumUpTransactionActive || netSumUpConnOpen()) && ram < WEB_MIN_RAM) {
+  if (netSumUpBusy() || ((isSumUpTransactionActive || netSumUpConnOpen()) && ram < WEB_MIN_RAM)) {
     if (millis() - lastHoldLog > 10000) {
       lastHoldLog = millis();
-      logf("Web: Anfragen warten - Speicher knapp waehrend SumUp (RAM %u).", (unsigned)ram);
+      logf("Web: Anfragen warten, SumUp hat Vorrang (RAM %u).", (unsigned)ram);
     }
   } else {
     server.handleClient();

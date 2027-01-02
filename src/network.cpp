@@ -170,6 +170,9 @@ static void logMem(const char *what) {
  * @brief Verbindung zu SumUp aufbauen und jeden Schritt messen (alv): Namensaufloesung (DNS),
  *        dann TCP + TLS. diag bekommt eine Zeile fuer das Log - auch, woran es scheitert.
  */
+static volatile bool fastOpenPublic = false; // alv9: fuer loop() - SumUp-Verbindung belegt gerade Speicher
+bool netSumUpConnOpen() { return fastOpenPublic; }
+
 static bool sumUpWarmConnect(WiFiClientSecure &c, char *diag, size_t n) {
   static const char *HOST = "api.sumup.com";
   c.setInsecure();
@@ -212,6 +215,7 @@ static void netTaskMain(void*) {
   static HTTPClient       fastHttp;
   bool fastOpen = false;
   unsigned long warmUntil = 0; // alv: vorgewaermte Verbindung bis dahin offen halten
+  bool usedForPayment = false; // alv9: nach einer Zahlung sofort schliessen (Speicher fuers Web-Interface)
   static const unsigned long WARM_KEEP_MS = 45000;
 
   for (;;) {
@@ -262,6 +266,7 @@ static void netTaskMain(void*) {
       } else if (req.op == SumUpOp::START) {
         String txId;
         int httpCode = 0;
+        usedForPayment = true;
         bool warm = fastOpen && fastClient.connected();
         if (warm) logMessage("SumUp: Checkout ueber vorgewaermte Verbindung.");
         res.ok = sumUp.startPayment(req.amountCents, txId, &httpCode, &fastClient, &fastHttp);
@@ -282,17 +287,21 @@ static void netTaskMain(void*) {
         strlcpy(res.status, status.c_str(), sizeof(res.status));
         res.ok = true;
       }
+      fastOpenPublic = fastOpen;
       xSemaphoreGive(sumUpMutex);
       xQueueOverwrite(sumUpResQueue, &res);
       continue; // gleich nach weiteren Auftraegen sehen
     }
 
     // Zahlung vorbei bzw. Vorwaermzeit um: offene Verbindung freigeben (alv)
-    if (fastOpen && !isSumUpTransactionActive && (long)(millis() - warmUntil) >= 0) {
+    if (fastOpen && !isSumUpTransactionActive && (usedForPayment || (long)(millis() - warmUntil) >= 0)) {
       traceNet(TN_WARM_CLOSE);
       fastClient.stop();
       fastOpen = false;
+      logMem(usedForPayment ? "SumUp: Verbindung nach Zahlung geschlossen" : "SumUp: Vorgewaermte Verbindung geschlossen");
     }
+    if (!isSumUpTransactionActive) usedForPayment = false;
+    fastOpenPublic = fastOpen;
 
     // --- Telegram (nicht waehrend einer Kartenzahlung: ein Versand kann Sekunden dauern) ---
     if (!telegramEnabled) {
@@ -361,6 +370,7 @@ static void netTaskMain(void*) {
     }
 
     // Auf neue Auftraege warten (SumUp/Telegram wecken den Task sofort), sonst max. 200 ms
+    fastOpenPublic = fastOpen;
     traceNet(TN_WAIT);
     ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(200));
   }

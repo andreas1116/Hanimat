@@ -20,6 +20,7 @@ Jede Version steht im Installer in der Auswahlliste und unter `installer/firmwar
 | **V1.6.2-alv4** | – | 01.01. | Verbindung zu SumUp schon bei der Fachwahl aufbauen (Terminal-Status abfragen, 45 s offen halten); Checkout über diese Verbindung, bei toter Verbindung sofort neu; Telegram/Status-Ping warten solange | firmware |
 | **V1.6.2-alv5** | – | 01.01. | System-Log übersteht Absturz/Watchdog/Software-Neustart (im .noinit-RAM, kein Mehrverbrauch); nach einem Absturz wird es in `/crashlog.txt` gesichert, abrufbar unter `http://hanimat.local/crashlog` | firmware |
 | **V1.6.2-alv6** | – | 02.01. | Vorwärmen: Namensauflösung und Verbindung einzeln gemessen, bei Fehler genaue Ursache + WLAN-Stärke + Speicher im Log, ein 2. Versuch | firmware |
+| **V1.6.2-alv7** | – | 02.01. | Speicher-Diagnose: vor Vorwärmen, Telegram-Versand und Status-Ping steht der nutzbare RAM im Log (zeigt im Absturz-Log, was zuletzt lief); Heap-Zeile mit „8-Bit“-RAM | firmware |
 
 Ab V1.6.2-alv2 bekommt jede Firmware-Änderung eine eigene Nummer (alv3, alv4 …).
 
@@ -32,6 +33,11 @@ Heap-Minimum 44 KB (vorher 37 KB). → Alltagstest.
 (vorher 3–7 s), Kartentaste → Fach offen 5–6 s. Vorwärmen 312 ms, Solo meldet „ONLINE, IDLE“.
 Offen: 1× „ABSTURZ Task-WDT“ um ca. 21:47–21:48, ohne Zahlung, ca. 1,5 min nach Auffüllen/Kassenstand im WebIF.
 Ursache unbekannt (System-Log geht beim Neustart verloren) – beobachten.
+
+**Befund alv6 (02.01. 18:02–18:05):** Vorwärmen scheitert mit „BIGNUM - Memory allocation failed“
+→ beim Aufbau der verschlüsselten Verbindung fehlt Arbeitsspeicher (obwohl ca. 100 KB „frei“ angezeigt).
+Das ist vermutlich auch die Ursache der früheren `HTTP -1`. Danach 1× Absturz (Task-WDT) ca. 30 s nach
+der Zahlung, ohne Log-Zeile davor → alv7 schreibt vor jeder Verbindung den Speicherstand ins Log.
 
 **Vergleich am 02.01.** – gleicher Automat, gleicher Platz, gleiches WLAN, nur die Firmware getauscht.
 Gemessen: Kartentaste gedrückt → Fach öffnet.

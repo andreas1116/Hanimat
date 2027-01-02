@@ -32,6 +32,11 @@ Heap-Minimum 44 KB (vorher 37 KB). → Alltagstest.
 Offen: 1× „ABSTURZ Task-WDT“ um ca. 21:47–21:48, ohne Zahlung, ca. 1,5 min nach Auffüllen/Kassenstand im WebIF.
 Ursache unbekannt (System-Log geht beim Neustart verloren) – beobachten.
 
+**Vergleich 02.01. (gleicher Platz, gleiches WLAN), Kartentaste → Fach offen:**
+alv5: 10 s / 8 s / 8 s / 5 s, keine Fehler (1× Vorwärmen HTTP -1 nach 4 h Ruhe, Checkout danach normal).
+alv (SumUp wie Thomas' V1.6.2): **26 s** (4× HTTP -1) und **61 s** (8× IncompleteInput, 1× HTTP -1).
+→ Das Problem liegt in der Statusabfrage von V1.6.2, nicht am Netz; alv2–alv5 beheben es.
+
 ## Eigene Erweiterungen (V1.6.2-alv)
 
 Stand 01.01.2027 – am Automaten getestet: Sichern, lesbarer Teil, Dateiname mit Zeitstempel.

@@ -1,6 +1,12 @@
 {
   "versions": [
     {
+      "version": "V1.6.2-alv8",
+      "commit": "e9f8c5792993751d5fd62f4afaa6ee863f1356c3",
+      "built": "2027-01-02 18:01:32",
+      "size": 1684128
+    },
+    {
       "version": "V1.6.2-alv7",
       "commit": "505d470710389d7fce576cf7987102d4e838e390",
       "built": "2027-01-02 17:13:41",
@@ -55,5 +61,5 @@
       "size": 1581696
     }
   ],
-  "latest": "V1.6.2-alv7"
+  "latest": "V1.6.2-alv8"
 }

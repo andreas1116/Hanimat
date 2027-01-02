@@ -33,6 +33,7 @@
 #include <ESPmDNS.h>
 #include <esp_wifi.h>
 #include <LittleFS.h>
+#include "crashtrace.h"
 #include "state.h"
 #include "settings.h"
 #include "log.h"
@@ -347,8 +348,10 @@ void setup() {
 
   if (!LittleFS.begin(true)) { // true = bei Fehler formatieren
     logMessage("FEHLER: LittleFS konnte nicht gestartet werden!");
+    crashTraceReport(wasUnexpectedReset);
   } else {
     logf("LittleFS gestartet, %u Bytes frei.", (unsigned)(LittleFS.totalBytes() - LittleFS.usedBytes()));
+    crashTraceReport(wasUnexpectedReset); // alv: wo hingen loop() und Netzwerk-Task?
     if (wasUnexpectedReset) logSaveCrashLog(lastResetReason.c_str()); // alv
     logStartEventWriter();
     if (wasUnexpectedReset && !crashThrottled) logEventf("ABSTURZ erkannt beim Start: %s", lastResetReason.c_str());
@@ -561,8 +564,11 @@ static void checkWifiConnection() {
 }
 
 void loop() {
+  traceLoop(TL_WEB);
   webLoop();
+  traceLoop(TL_DISPLAY_TICK);
   displayTick();
+  traceLoop(TL_CRASHGUARD);
   processCrashGuard();
 
   if (pendingCrashTelegram) {
@@ -576,6 +582,7 @@ void loop() {
     resetDisplayToDefault();
   }
 
+  traceLoop(TL_AUDIO_RELAY);
   processAudio();
   processRelayJobs();
   processResetButton();
@@ -584,6 +591,7 @@ void loop() {
   if (serviceMenuActive()) {
     processServiceMenu(); // Service-Menue statt Kauf-Bedienung (Taster S1 kurz)
   } else if (currentSystemState != CurrentSystemState::OTA_UPDATE && !isSumUpTransactionActive) {
+    traceLoop(TL_KEYPAD);
     processInputTimeouts();
     processKeypad();
 
@@ -599,11 +607,14 @@ void loop() {
   // Muenz-/Scheinimpulse laufen per Interrupt weiter auf; frueher wurden sie hier ausgesetzt und
   // ergaben danach eine ungueltige Summe (Geld weg). Eine laufende Ausgabe muss ihr Relais immer
   // rechtzeitig ausschalten koennen.
+  traceLoop(TL_MONEY_DISPENSE);
   processAcceptedCoin();
   processBillAcceptorPulses();
   processDispenseJob();
 
+  traceLoop(TL_SUMUP);
   processSumUp();
+  traceLoop(TL_NETCHECK);
   checkNetworkTask();
 
   // Display nur aktualisieren, wenn noetig - nicht waehrend Update, Kartenzahlung oder Fehlermeldung
@@ -616,15 +627,19 @@ void loop() {
   }
   if (displayNeedsUpdate && !bootInfoHold && currentSystemState != CurrentSystemState::OTA_UPDATE &&
       !isSumUpTransactionActive && !errorDisplayActive && !serviceMenuActive()) {
+    traceLoop(TL_DISPLAY_UPDATE);
     updateDisplayScreen();
     displayNeedsUpdate = false;
   }
 
+  traceLoop(TL_WIFI);
   checkWifiConnection();
+  traceLoop(TL_HOUSEKEEPING);
   checkHeapMonitor();
   checkNvsHealth();
   processCreditHousekeeping();
 
+  traceLoop(TL_DELAY);
   // 1 ms abgeben statt Dauerschleife: der Kern laeuft sonst ununterbrochen auf 100 %.
   // Unkritisch: Muenzen/Scheine zaehlen per Interrupt, Tasten werden mit 50 ms entprellt.
   delay(1);

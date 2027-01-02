@@ -24,6 +24,7 @@ Jede Version steht im Installer in der Auswahlliste und unter `installer/firmwar
 | **V1.6.2-alv8** | – | 02.01. | Wegmarken: Hauptschleife und Netz-Task merken laufend, wo sie gerade sind; nach einem Absturz steht im Ereignis-Log „Absturz-Analyse: …“ (wer wo hing) | firmware |
 | **V1.6.2-alv9** | – | 02.01. | SumUp-Verbindung nach der Zahlung sofort schließen (nicht erst nach 45 s); Web-Interface stellt Anfragen zurück, solange der Speicher während SumUp knapp ist (unter 30 KB) – verhindert den Watchdog-Absturz | firmware |
 | **V1.6.2-alv10** | – | 02.01. | Web-Interface wartet, solange ein SumUp-Auftrag läuft (Verbindungsaufbau/Abfrage); kein sofortiger 2. Vorwärm-Versuch mehr | firmware |
+| **V1.6.2-alv11** | – | 02.01. | Vorwärmen auch direkt nach einer Zahlung wieder möglich; vorgewärmte Verbindung wird geschlossen, sobald kein Fach mehr gewählt ist (Abbruch mit * / Zeitablauf) – das Web-Interface wartet dann nicht mehr bis zu 45 s | firmware |
 
 Ab V1.6.2-alv2 bekommt jede Firmware-Änderung eine eigene Nummer (alv3, alv4 …).
 
@@ -41,6 +42,10 @@ Ursache unbekannt (System-Log geht beim Neustart verloren) – beobachten.
 → beim Aufbau der verschlüsselten Verbindung fehlt Arbeitsspeicher (obwohl ca. 100 KB „frei“ angezeigt).
 Das ist vermutlich auch die Ursache der früheren `HTTP -1`. Danach 1× Absturz (Task-WDT) ca. 30 s nach
 der Zahlung, ohne Log-Zeile davor → alv7 schreibt vor jeder Verbindung den Speicherstand ins Log.
+
+**Test alv10 (02.01. 20:00–20:04):** kein Absturz, kein BIGNUM, kein `HTTP -1`. Kartentaste → Fach offen
+5–8 s. Auffällig: nach Abbruch mit * blieb die Verbindung 45 s offen, Web-Interface wartete so lange;
+Fach 23 direkt nach einer Zahlung ohne Vorwärmen (20-s-Sperre). → alv11.
 
 **Test alv9 (02.01. 19:23–19:26):** kein Absturz, Web-Schutz greift (RAM während SumUp 17–25 KB),
 Verbindung nach Zahlung geschlossen → RAM wieder 60–65 KB. Aber: Fach 5 bezahlt, Fach erst nach ca. 20 s offen

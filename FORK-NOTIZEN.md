@@ -32,10 +32,28 @@ Heap-Minimum 44 KB (vorher 37 KB). → Alltagstest.
 Offen: 1× „ABSTURZ Task-WDT“ um ca. 21:47–21:48, ohne Zahlung, ca. 1,5 min nach Auffüllen/Kassenstand im WebIF.
 Ursache unbekannt (System-Log geht beim Neustart verloren) – beobachten.
 
-**Vergleich 02.01. (gleicher Platz, gleiches WLAN), Kartentaste → Fach offen:**
-alv5: 10 s / 8 s / 8 s / 5 s, keine Fehler (1× Vorwärmen HTTP -1 nach 4 h Ruhe, Checkout danach normal).
-alv (SumUp wie Thomas' V1.6.2): **26 s** (4× HTTP -1) und **61 s** (8× IncompleteInput, 1× HTTP -1).
-→ Das Problem liegt in der Statusabfrage von V1.6.2, nicht am Netz; alv2–alv5 beheben es.
+**Vergleich am 02.01.** – gleicher Automat, gleicher Platz, gleiches WLAN, nur die Firmware getauscht.
+Gemessen: Kartentaste gedrückt → Fach öffnet.
+
+*Version V1.6.2-alv5 (meine aktuelle):*
+- Verhalten am Automaten: Fach öffnet **5 bis 10 Sekunden** nach der Kartentaste
+  (Karte hinhalten eingerechnet). Das Fach geht ca. 1 Sekunde nach der Bestätigung am Solo auf.
+- Fehler: keine. Einzige Auffälligkeit: nach langer Ruhe klappt das Vorwärmen der Verbindung
+  manchmal nicht – dann dauert es ca. 4 Sekunden länger, die Zahlung läuft trotzdem normal.
+
+*Version V1.6.2-alv (SumUp-Teil genau wie bei Thomas' V1.6.2):*
+- Verhalten am Automaten: Fach öffnet erst nach **26 Sekunden** bzw. **61 Sekunden**.
+  Beim zweiten Test war die Karte um 17:08:30 bestätigt, das Fach ging erst um 17:09:27 auf.
+  Der Kunde steht fast eine Minute vor dem geschlossenen Fach, obwohl er schon bezahlt hat.
+- Fehler: die Nachfrage „ist bezahlt?“ bei SumUp scheitert immer wieder
+  (4× bzw. 9× hintereinander, Meldungen `HTTP -1` und `IncompleteInput`).
+  Früher kam es dabei auch zum Watchdog-Absturz (Neustart des Automaten).
+
+*Schlussfolgerung:*
+- Das Problem liegt in der Firmware V1.6.2 (Nachfrage bei SumUp), **nicht** am WLAN oder am Standort.
+- Meine Änderungen (alv2 bis alv5) beheben es: 5–10 statt 26–61 Sekunden, keine Fehler.
+- Diese Korrektur ist die wichtigste für den Pull Request an Thomas – alle mit V1.6.2 und
+  Kartenzahlung können das gleiche Problem haben (Kunde glaubt, es ging nicht, und zahlt evtl. doppelt).
 
 ## Eigene Erweiterungen (V1.6.2-alv)
 

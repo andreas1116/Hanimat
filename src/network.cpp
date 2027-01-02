@@ -239,12 +239,11 @@ static void netTaskMain(void*) {
           logMem("SumUp: Vorwaermen startet");
           ok = sumUpWarmConnect(fastClient, diag, sizeof(diag));
           if (!ok) {
+            // alv10: kein sofortiger 2. Versuch mehr - der Speicher ist danach zerstueckelt;
+            // der Checkout baut die Verbindung bei Bedarf selbst auf.
             logf("SumUp: Vorwaermen fehlgeschlagen - %s", diag);
             logMem("SumUp: Speicher nach Fehler");
             fastClient.stop();
-            vTaskDelay(pdMS_TO_TICKS(300));
-            ok = sumUpWarmConnect(fastClient, diag, sizeof(diag));
-            logf("SumUp: Vorwaermen 2. Versuch %s - %s.", ok ? "ok" : "fehlgeschlagen", diag);
           } else {
             logf("SumUp: Vorwaermen - %s.", diag);
           }
